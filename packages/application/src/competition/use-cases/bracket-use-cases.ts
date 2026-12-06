@@ -50,7 +50,9 @@ export async function getBracketDetail(
   return {
     bracket,
     pools: await repositories.pools.listByBracket(tournamentId, bracketId),
-    matches: await repositories.matches.listByBracket(tournamentId, bracketId),
+    matches: (await repositories.matches.listByBracket(tournamentId, bracketId)).filter(
+      (match) => match.phase === 'POOL',
+    ),
   };
 }
 

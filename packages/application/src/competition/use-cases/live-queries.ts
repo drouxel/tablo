@@ -1,4 +1,3 @@
-import { rankPool, type PoolMatchResult, type PoolStanding } from '@tablo/domain';
 import type { MatchStatus, SetScore } from '@tablo/domain';
 import type { ClockPort } from '../../ports/clock.port';
 import type { TableStatus } from '../../tournaments/ports/tournament-ports';
@@ -11,6 +10,9 @@ import {
   type MatchViewContext,
   type PlayerView,
 } from '../match-views';
+import { rankPoolOfBracket, toLiveStandingView, type LiveStandingView } from '../pool-rankings';
+import { toBracketTreeView, type BracketTreeView } from './final-phase-views';
+import { loadTreeStates } from './knockout-trees';
 import type {
   BracketRecord,
   CompetitionRepositories,
@@ -37,10 +39,6 @@ export interface LiveTableView {
   readonly match: LiveMatchView | null;
 }
 
-export interface LiveStandingView extends PoolStanding {
-  readonly displayName: string;
-}
-
 export interface LivePoolView {
   readonly poolId: string;
   readonly name: string;
@@ -58,6 +56,7 @@ export interface LiveBracketView {
   readonly status: BracketRecord['status'];
   readonly playedMatchCount: number;
   readonly totalMatchCount: number;
+  readonly trees: readonly BracketTreeView[];
 }
 
 export interface LiveView {
@@ -95,7 +94,11 @@ export async function getLiveView(
     pools: brackets
       .filter((bracket) => bracket.status === 'ACTIF')
       .flatMap((bracket) => toLivePoolViews(bracket, matches, context)),
-    brackets: brackets.map((bracket) => toLiveBracketView(bracket, matches)),
+    brackets: await Promise.all(
+      brackets.map((bracket) =>
+        toLiveBracketView(repositories, tournamentId, bracket, matches, context),
+      ),
+    ),
   };
 }
 
@@ -105,35 +108,31 @@ function toLivePoolViews(
   context: MatchViewContext,
 ): LivePoolView[] {
   return (context.poolsByBracket.get(bracket.id) ?? []).map((pool) => {
-    const poolMatches = matches.filter((match) => match.poolId === pool.id);
-    const ranking = rankPool({
-      playerIds: pool.playerIds,
-      matches: poolMatches.flatMap(toPoolMatchResults),
-    });
+    const ranking = rankPoolOfBracket(pool, matches);
     return {
       poolId: pool.id,
       name: `Poule ${pool.name}`,
       bracketId: bracket.id,
       bracketName: bracket.name,
       isComplete: ranking.isPoolComplete,
-      standings: ranking.standings.map((standing) => toLiveStanding(standing, context)),
-      matches: poolMatches.map((match) => toLiveMatchView(match, context)),
+      standings: ranking.standings.map((standing) => toLiveStandingView(standing, context)),
+      matches: matches
+        .filter((match) => match.poolId === pool.id)
+        .map((match) => toLiveMatchView(match, context)),
     };
   });
 }
 
-function toLiveStanding(standing: PoolStanding, context: MatchViewContext): LiveStandingView {
-  return {
-    ...standing,
-    displayName: toPlayerView(standing.playerId, context).displayName,
-  };
-}
-
-function toLiveBracketView(
+async function toLiveBracketView(
+  repositories: CompetitionRepositories,
+  tournamentId: string,
   bracket: BracketRecord,
   matches: readonly MatchRecord[],
-): LiveBracketView {
+  context: MatchViewContext,
+): Promise<LiveBracketView> {
   const bracketMatches = matches.filter((match) => match.bracketId === bracket.id);
+  const trees =
+    bracket.status === 'ACTIF' ? await loadTreeStates(repositories, tournamentId, bracket) : [];
   return {
     id: bracket.id,
     name: bracket.name,
@@ -141,6 +140,7 @@ function toLiveBracketView(
     status: bracket.status,
     playedMatchCount: bracketMatches.filter((match) => match.status === 'TERMINE').length,
     totalMatchCount: bracketMatches.length,
+    trees: trees.map((tree) => toBracketTreeView(tree, context)),
   };
 }
 
@@ -158,30 +158,4 @@ function toLiveMatchView(match: MatchRecord, context: MatchViewContext): LiveMat
     forfeitedPlayerId: match.forfeitedPlayerId,
     startedAt: match.startedAt,
   };
-}
-
-function toPoolMatchResults(match: MatchRecord): PoolMatchResult[] {
-  if (match.status !== 'TERMINE' || match.player1Id === null || match.player2Id === null) {
-    return [];
-  }
-  if (match.forfeitedPlayerId !== null) {
-    return [
-      {
-        kind: 'FORFEIT',
-        player1Id: match.player1Id,
-        player2Id: match.player2Id,
-        forfeitedPlayerId: match.forfeitedPlayerId,
-      },
-    ];
-  }
-  return match.sets === null
-    ? []
-    : [
-        {
-          kind: 'PLAYED',
-          player1Id: match.player1Id,
-          player2Id: match.player2Id,
-          sets: match.sets,
-        },
-      ];
 }

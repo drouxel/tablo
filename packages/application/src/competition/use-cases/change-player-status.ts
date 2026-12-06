@@ -7,12 +7,9 @@ import type {
   PlayerRecord,
   TournamentUnitOfWorkPort,
 } from '../ports/competition-ports';
-import {
-  changeNotifications,
-  publishAll,
-  roomChangedNotification,
-  toLifecycleState,
-} from './match-commands';
+import { synchronizeKnockoutTrees, type PropagationResult } from './knockout-propagation';
+import { toLifecycleState } from './match-commands';
+import { changeNotifications, publishAll, roomChangedNotification } from './match-notifications';
 import { requirePlayer } from './player-use-cases';
 
 export interface ForfeitCascadeSummary {
@@ -74,10 +71,31 @@ async function applyForfeitCascade(
     const match = matches.find((candidate) => candidate.id === award.matchId) as MatchRecord;
     notifications.push(...(await forfeitMatch(repositories, tournamentId, match, playerId, now)));
   }
+  const propagated = await propagateToKnockoutTrees(repositories, tournamentId, now);
+  const awardedMatchCount = awards.length + propagated.automaticForfeitCount;
   return {
-    awardedMatchCount: awards.length,
-    notifications: awards.length > 0 ? [...notifications, roomChangedNotification()] : [],
+    awardedMatchCount,
+    notifications:
+      awardedMatchCount > 0 || propagated.notifications.length > 0
+        ? [...notifications, ...propagated.notifications, roomChangedNotification()]
+        : [],
   };
+}
+
+async function propagateToKnockoutTrees(
+  repositories: CompetitionRepositories,
+  tournamentId: string,
+  now: Date,
+): Promise<PropagationResult> {
+  const brackets = await repositories.brackets.listByTournament(tournamentId);
+  const notifications: RealtimeEvent[] = [];
+  let automaticForfeitCount = 0;
+  for (const bracket of brackets.filter((candidate) => candidate.status === 'ACTIF')) {
+    const result = await synchronizeKnockoutTrees({ repositories, tournamentId, now }, bracket);
+    notifications.push(...result.notifications);
+    automaticForfeitCount += result.automaticForfeitCount;
+  }
+  return { notifications, automaticForfeitCount };
 }
 
 async function forfeitMatch(

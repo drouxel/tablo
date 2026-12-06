@@ -6,12 +6,17 @@ import {
   declareForfeit,
   findBusyPlayers,
   moveToTable,
+  planKnockoutCorrection,
   rejectScore,
   submitScore,
   type MatchLifecycleState,
   type SetScore,
 } from '@tablo/domain';
 import {
+  type AffectedMatchView,
+  CorrectionBlockedError,
+  CorrectionNeedsConfirmationError,
+  FinalPhaseAlreadyGeneratedError,
   MatchNotFoundError,
   PlayerBusyError,
   ScoreEntryDisabledError,
@@ -21,14 +26,20 @@ import {
 import {
   loadMatchViewContext,
   requireBracket,
+  toPlayerView,
   toPublicMatchView,
   toRoomMatchView,
+  type MatchViewContext,
   type PublicMatchView,
   type RoomMatchView,
 } from '../match-views';
+import { synchronizeKnockoutTrees } from './knockout-propagation';
+import { loadTreeStates, toNodeStates, type TreeState } from './knockout-trees';
+import { changeNotifications, publishAll } from './match-notifications';
 import type { ClockPort } from '../../ports/clock.port';
 import type { RealtimeEvent, RealtimeEventBusPort } from '../../ports/realtime-event-bus.port';
 import type {
+  BracketRecord,
   CompetitionRepositories,
   JournalEntry,
   MatchRecord,
@@ -124,20 +135,28 @@ export function validateMatch(
     const rules = await requireBracketOf(scope, match);
     const completed = completeMatch(toLifecycleState(match), sets, rules);
     await releaseTableOf(scope, match);
-    return saveState(scope, match, completed, { finishedAt: scope.now });
+    const saved = await saveState(scope, match, completed, { finishedAt: scope.now });
+    return propagateIfKnockout(scope, saved);
   });
 }
 
-/** Corrige le score d'un match joué et terminé. */
+/**
+ * Corrige le score d'un match joué et terminé. Dans un arbre, un changement de vainqueur efface en
+ * cascade les résultats aval (après confirmation) ou est refusé si un match aval est commencé.
+ */
 export function correctMatchResult(
   dependencies: MatchCommandDependencies,
   tournamentId: string,
   matchId: string,
   sets: readonly SetScore[],
+  isInvalidationConfirmed = false,
 ): Promise<RoomMatchView> {
   return runRoomCommand(dependencies, tournamentId, matchId, async (scope, match) => {
     const rules = await requireBracketOf(scope, match);
-    return saveState(scope, match, correctResult(toLifecycleState(match), sets, rules), {});
+    const corrected = correctResult(toLifecycleState(match), sets, rules);
+    await assertCorrectionIsAllowed(scope, match, corrected, isInvalidationConfirmed);
+    const saved = await saveState(scope, match, corrected, {});
+    return propagateIfKnockout(scope, saved);
   });
 }
 
@@ -151,7 +170,11 @@ export function declareMatchForfeit(
   return runRoomCommand(dependencies, tournamentId, matchId, async (scope, match) => {
     const forfeited = declareForfeit(toLifecycleState(match), forfeitedPlayerId);
     await releaseTableOf(scope, match);
-    return saveState(scope, match, forfeited, { finishedAt: scope.now, submittedAt: null });
+    const saved = await saveState(scope, match, forfeited, {
+      finishedAt: scope.now,
+      submittedAt: null,
+    });
+    return propagateIfKnockout(scope, saved);
   });
 }
 
@@ -204,6 +227,85 @@ export async function requireMatch(scope: CommandScope, matchId: string): Promis
     throw new MatchNotFoundError(matchId);
   }
   return match;
+}
+
+async function propagateIfKnockout(scope: CommandScope, saved: SavedMatch): Promise<SavedMatch> {
+  if (saved.record.phase === 'POOL') {
+    return saved;
+  }
+  const context = await loadMatchViewContext(scope.repositories, scope.tournamentId);
+  const bracket = requireBracket(saved.record, context);
+  const propagated = await synchronizeKnockoutTrees(scope, bracket);
+  return { ...saved, notifications: [...saved.notifications, ...propagated.notifications] };
+}
+
+async function assertCorrectionIsAllowed(
+  scope: CommandScope,
+  match: MatchRecord,
+  corrected: MatchLifecycleState,
+  isInvalidationConfirmed: boolean,
+): Promise<void> {
+  const context = await loadMatchViewContext(scope.repositories, scope.tournamentId);
+  const bracket = requireBracket(match, context);
+  if (match.phase === 'POOL') {
+    await assertFinalPhaseIsNotGenerated(scope, bracket.id);
+    return;
+  }
+  const { tree, correction } = await planTreeCorrection(scope, bracket, match, corrected);
+  const toAffected = (nodeKey: string) =>
+    describeAffectedMatch(tree.matchesByKey, nodeKey, context);
+  if (correction.blockingNodeKeys.length > 0) {
+    throw new CorrectionBlockedError(correction.blockingNodeKeys.map(toAffected));
+  }
+  if (correction.isConfirmationRequired && !isInvalidationConfirmed) {
+    throw new CorrectionNeedsConfirmationError(correction.invalidatedNodeKeys.map(toAffected));
+  }
+}
+
+async function planTreeCorrection(
+  scope: CommandScope,
+  bracket: BracketRecord,
+  match: MatchRecord,
+  corrected: MatchLifecycleState,
+) {
+  const trees = await loadTreeStates(scope.repositories, scope.tournamentId, bracket);
+  const tree = trees.find((candidate) => candidate.tree === match.phase) as TreeState;
+  const winnerId = corrected.winnerId as string;
+  const loserId = (winnerId === match.player1Id ? match.player2Id : match.player1Id) as string;
+  const correction = planKnockoutCorrection(
+    tree.structure,
+    tree.seededPlayerIds,
+    toNodeStates(tree.matchesByKey),
+    match.nodeKey as string,
+    { winnerId, loserId },
+  );
+  return { tree, correction };
+}
+
+function describeAffectedMatch(
+  matchesByKey: ReadonlyMap<string, MatchRecord>,
+  nodeKey: string,
+  context: MatchViewContext,
+): AffectedMatchView {
+  const match = matchesByKey.get(nodeKey) as MatchRecord;
+  const names = [match.player1Id, match.player2Id].map(
+    (playerId) => toPlayerView(playerId, context).displayName,
+  );
+  return {
+    matchId: match.id,
+    label: match.roundName ?? nodeKey,
+    playersLabel: names.filter((name) => name !== '').join(' – '),
+  };
+}
+
+async function assertFinalPhaseIsNotGenerated(
+  scope: CommandScope,
+  bracketId: string,
+): Promise<void> {
+  const matches = await scope.repositories.matches.listByBracket(scope.tournamentId, bracketId);
+  if (matches.some((match) => match.phase !== 'POOL')) {
+    throw new FinalPhaseAlreadyGeneratedError();
+  }
 }
 
 async function requireBracketOf(scope: CommandScope, match: MatchRecord) {
@@ -299,35 +401,6 @@ function journalEntryOf(
   };
 }
 
-/** Notifications temps réel d'un changement de match : tables touchées, match, salle du juge-arbitre. */
-export function changeNotifications(previous: MatchRecord, next: MatchRecord): RealtimeEvent[] {
-  const tableNumbers = [previous.tableNumber, next.tableNumber].filter(
-    (tableNumber, index, all): tableNumber is number =>
-      tableNumber !== null && all.indexOf(tableNumber) === index,
-  );
-  return [
-    ...tableNumbers.map((tableNumber) => tableChangedNotification(tableNumber)),
-    { type: 'match-changed', data: { matchId: next.id }, audience: 'PUBLIC' },
-    roomChangedNotification(),
-  ];
-}
-
-export function tableChangedNotification(tableNumber: number): RealtimeEvent {
-  return { type: 'table-changed', data: { tableNumber }, audience: 'PUBLIC' };
-}
-
-export function roomChangedNotification(): RealtimeEvent {
-  return { type: 'room-changed', data: {}, audience: 'ADMIN' };
-}
-
 function scoreSubmittedNotification(matchId: string, tableNumber: number): RealtimeEvent {
   return { type: 'score-submitted', data: { matchId, tableNumber }, audience: 'ADMIN' };
-}
-
-export function publishAll(
-  eventBus: RealtimeEventBusPort,
-  tournamentId: string,
-  notifications: readonly RealtimeEvent[],
-): void {
-  notifications.forEach((notification) => eventBus.publish(tournamentId, notification));
 }

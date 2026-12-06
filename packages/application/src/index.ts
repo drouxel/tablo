@@ -63,9 +63,13 @@ export type {
   MatchRecord,
   DomainEventJournalPort,
   JournalEntry,
+  KnockoutEntrantRecord,
+  KnockoutEntrantRepository,
+  MatchPhase,
   MatchRepository,
   MatchUpdate,
   NewMatch,
+  NewTreeMatch,
   NewPlayer,
   NewPlayerWithRegistrations,
   NewPool,
@@ -144,12 +148,34 @@ export type {
   StartBracketDependencies,
 } from './competition/use-cases/pool-use-cases';
 export { getLiveView } from './competition/use-cases/live-queries';
+export {
+  generateFinalPhase,
+  getFinalPhase,
+  resetFinalPhase,
+  setPoolTieOrder,
+} from './competition/use-cases/final-phase-use-cases';
+export type {
+  FinalPhaseDependencies,
+  FinalPhaseView,
+} from './competition/use-cases/final-phase-use-cases';
+export {
+  getBracketRanking,
+  getTournamentRankings,
+} from './competition/use-cases/final-phase-views';
+export type {
+  BracketRankingView,
+  BracketTreeNodeView,
+  BracketTreeView,
+  RankingEntryView,
+  RankingSectionView,
+  TreeMatchView,
+} from './competition/use-cases/final-phase-views';
+export type { LiveStandingView, PoolRankingView } from './competition/pool-rankings';
 export type {
   LiveBracketView,
   LiveMatchView,
   LivePoolView,
   LiveQueryDependencies,
-  LiveStandingView,
   LiveTableView,
   LiveView,
 } from './competition/use-cases/live-queries';

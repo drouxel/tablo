@@ -14,12 +14,14 @@ import type {
   NewMatch,
   NewPool,
   PlayerRecord,
+  CompetitionRepositories,
   PoolRecord,
   TournamentUnitOfWorkPort,
 } from '../ports/competition-ports';
 import type { RealtimeEventBusPort } from '../../ports/realtime-event-bus.port';
 import type { IdGeneratorPort } from '../../tournaments/ports/security-ports';
 import { getBracketDetail, type BracketDetail } from './bracket-use-cases';
+import { createDirectTree } from './final-phase-use-cases';
 import { requireDraftBracket } from './registration-use-cases';
 
 export interface PoolUseCaseDependencies {
@@ -31,6 +33,8 @@ export interface PoolUseCaseDependencies {
 export interface StartBracketDependencies {
   readonly unitOfWork: TournamentUnitOfWorkPort;
   readonly eventBus: RealtimeEventBusPort;
+  readonly idGenerator: IdGeneratorPort;
+  readonly random: RandomNumberSource;
 }
 
 const MIN_PLAYERS_FOR_POOLS_THEN_BRACKET = 3;
@@ -81,7 +85,10 @@ export function movePlayerBetweenBracketPools(
   });
 }
 
-/** Valide les poules : le tableau passe à `ACTIF` et ses poules ne peuvent plus être modifiées. */
+/**
+ * Lance un tableau : les poules générées sont validées et figées ; un tableau direct génère son
+ * arbre à partir des joueurs présents inscrits. Le tableau passe à `ACTIF`.
+ */
 export async function startBracket(
   dependencies: StartBracketDependencies,
   tournamentId: string,
@@ -89,12 +96,11 @@ export async function startBracket(
 ): Promise<BracketDetail> {
   const detail = await dependencies.unitOfWork.execute(tournamentId, async (repositories) => {
     const bracket = await requireDraftBracket(repositories, tournamentId, bracketId);
-    assertFormatHasPools(bracket);
-    const pools = await repositories.pools.listByBracket(tournamentId, bracketId);
-    if (pools.length === 0) {
-      throw new PoolsNotGeneratedError();
+    if (bracket.format === 'TABLEAU_DIRECT') {
+      await startDirectBracket(dependencies, repositories, tournamentId, bracket);
+    } else {
+      await startPoolBracket(repositories, tournamentId, bracket);
     }
-    await repositories.brackets.updateStatus(tournamentId, bracketId, 'ACTIF');
     return getBracketDetail(repositories, tournamentId, bracketId);
   });
   dependencies.eventBus.publish(tournamentId, {
@@ -103,6 +109,42 @@ export async function startBracket(
     data: { bracketId },
   });
   return detail;
+}
+
+async function startPoolBracket(
+  repositories: CompetitionRepositories,
+  tournamentId: string,
+  bracket: BracketRecord,
+): Promise<void> {
+  assertFormatHasPools(bracket);
+  const pools = await repositories.pools.listByBracket(tournamentId, bracket.id);
+  if (pools.length === 0) {
+    throw new PoolsNotGeneratedError();
+  }
+  await repositories.brackets.updateStatus(tournamentId, bracket.id, 'ACTIF');
+}
+
+async function startDirectBracket(
+  dependencies: StartBracketDependencies,
+  repositories: CompetitionRepositories,
+  tournamentId: string,
+  bracket: BracketRecord,
+): Promise<void> {
+  const players = presentPlayers(
+    await repositories.players.listRegisteredInBracket(tournamentId, bracket.id),
+  );
+  const seededPlayerIds = orderPlayersBySeed(
+    players.map((player) => ({ id: player.id, rating: player.rating })),
+    dependencies.random,
+  );
+  await repositories.brackets.updateStatus(tournamentId, bracket.id, 'ACTIF');
+  await createDirectTree(
+    repositories,
+    dependencies.idGenerator,
+    tournamentId,
+    bracket,
+    seededPlayerIds,
+  );
 }
 
 interface IdentifiedPoolDraft extends PoolDraft {

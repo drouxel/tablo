@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BracketNotEditableError,
+  FinalPhaseNotReadyError,
   PoolMoveRejectedError,
   PoolsNotGeneratableError,
   PoolsNotGeneratedError,
@@ -258,7 +259,7 @@ describe('startBracket', () => {
     ).rejects.toThrow(PoolsNotGeneratedError);
     await expect(
       startBracket(context.dependencies, context.tournamentId, direct.id),
-    ).rejects.toThrow(PoolsNotGeneratableError);
+    ).rejects.toThrow(FinalPhaseNotReadyError);
     context.competition.setBracketStatus(bracket.id, 'ACTIF');
     await expect(
       startBracket(context.dependencies, context.tournamentId, bracket.id),

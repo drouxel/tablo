@@ -12,6 +12,9 @@ import type {
   CompetitionRepositories,
   DomainEventJournalPort,
   JournalEntry,
+  KnockoutEntrantRecord,
+  KnockoutEntrantRepository,
+  NewTreeMatch,
   MatchRecord,
   MatchRepository,
   MatchUpdate,
@@ -52,6 +55,7 @@ interface State {
   brackets: StoredBracket[];
   pools: StoredPool[];
   matches: StoredMatch[];
+  knockoutEntrants: (KnockoutEntrantRecord & { bracketId: string })[];
 }
 
 const registrationKey = (playerId: string, bracketId: string) => `${playerId}|${bracketId}`;
@@ -60,7 +64,10 @@ function toNewMatchRecord(match: NewMatch, bracketId: string): StoredMatch {
   return {
     id: match.id,
     bracketId,
+    phase: 'POOL',
     poolId: match.poolId,
+    nodeKey: null,
+    roundName: null,
     position: match.position,
     player1Id: match.player1Id,
     player2Id: match.player2Id,
@@ -228,7 +235,7 @@ class InMemoryPools implements PoolRepository {
     return Promise.resolve(
       this.state.pools
         .filter((pool) => pool.bracketId === bracketId)
-        .map(({ id, name, playerIds }) => ({ id, name, playerIds })),
+        .map(({ id, name, playerIds, tieOrder }) => ({ id, name, playerIds, tieOrder })),
     );
   }
 
@@ -236,9 +243,22 @@ class InMemoryPools implements PoolRepository {
     this.state.pools = this.state.pools.filter((pool) => pool.bracketId !== bracketId);
     this.state.matches = this.state.matches.filter((match) => match.bracketId !== bracketId);
     for (const pool of pools) {
-      this.state.pools.push({ id: pool.id, name: pool.name, playerIds: pool.playerIds, bracketId });
+      this.state.pools.push({
+        id: pool.id,
+        name: pool.name,
+        playerIds: pool.playerIds,
+        tieOrder: [],
+        bracketId,
+      });
       this.state.matches.push(...pool.matches.map((match) => toNewMatchRecord(match, bracketId)));
     }
+    return Promise.resolve();
+  }
+
+  setTieOrder(_tournamentId: string, poolId: string, playerIds: readonly string[]): Promise<void> {
+    this.state.pools = this.state.pools.map((pool) =>
+      pool.id === poolId ? { ...pool, tieOrder: playerIds } : pool,
+    );
     return Promise.resolve();
   }
 
@@ -249,7 +269,7 @@ class InMemoryPools implements PoolRepository {
   ): Promise<void> {
     for (const update of updates) {
       this.state.pools = this.state.pools.map((pool) =>
-        pool.id === update.poolId ? { ...pool, playerIds: update.playerIds } : pool,
+        pool.id === update.poolId ? { ...pool, playerIds: update.playerIds, tieOrder: [] } : pool,
       );
       this.state.matches = this.state.matches.filter((match) => match.poolId !== update.poolId);
       this.state.matches.push(...update.matches.map((match) => toNewMatchRecord(match, bracketId)));
@@ -282,6 +302,66 @@ class InMemoryMatches implements MatchRepository {
     this.state.matches = this.state.matches.map((match) =>
       match.id === matchId ? { ...match, ...update } : match,
     );
+    return Promise.resolve();
+  }
+
+  insertTreeMatches(
+    _tournamentId: string,
+    bracketId: string,
+    matches: readonly NewTreeMatch[],
+  ): Promise<void> {
+    this.state.matches.push(
+      ...matches.map((match): StoredMatch => ({
+        id: match.id,
+        bracketId,
+        phase: match.phase,
+        poolId: null,
+        nodeKey: match.nodeKey,
+        roundName: match.roundName,
+        position: match.position,
+        player1Id: match.player1Id,
+        player2Id: match.player2Id,
+        status: match.status,
+        tableNumber: null,
+        sets: null,
+        winnerId: null,
+        forfeitedPlayerId: null,
+        startedAt: null,
+        submittedAt: null,
+        finishedAt: null,
+      })),
+    );
+    return Promise.resolve();
+  }
+
+  deleteTreeMatches(_tournamentId: string, bracketId: string): Promise<void> {
+    this.state.matches = this.state.matches.filter(
+      (match) => match.bracketId !== bracketId || match.phase === 'POOL',
+    );
+    return Promise.resolve();
+  }
+}
+
+class InMemoryKnockoutEntrants implements KnockoutEntrantRepository {
+  constructor(private readonly state: State) {}
+
+  listByBracket(_tournamentId: string, bracketId: string): Promise<KnockoutEntrantRecord[]> {
+    return Promise.resolve(
+      this.state.knockoutEntrants
+        .filter((entrant) => entrant.bracketId === bracketId)
+        .map(({ tree, seedIndex, playerId, poolId }) => ({ tree, seedIndex, playerId, poolId })),
+    );
+  }
+
+  replace(
+    _tournamentId: string,
+    bracketId: string,
+    entrants: readonly KnockoutEntrantRecord[],
+  ): Promise<void> {
+    this.state.knockoutEntrants = [
+      ...this.state.knockoutEntrants.filter((entrant) => entrant.bracketId !== bracketId),
+      ...entrants.map((entrant) => ({ ...entrant, bracketId })),
+    ];
     return Promise.resolve();
   }
 }
@@ -328,6 +408,7 @@ export class InMemoryCompetitionStore implements TournamentUnitOfWorkPort {
     brackets: [],
     pools: [],
     matches: [],
+    knockoutEntrants: [],
   };
 
   readonly repositories: CompetitionRepositories;
@@ -341,6 +422,7 @@ export class InMemoryCompetitionStore implements TournamentUnitOfWorkPort {
       brackets: new InMemoryBrackets(this.state),
       pools: new InMemoryPools(this.state),
       matches: new InMemoryMatches(this.state),
+      knockoutEntrants: new InMemoryKnockoutEntrants(this.state),
       tables: new InMemoryTables(tournaments),
       journal: this.journal,
     };

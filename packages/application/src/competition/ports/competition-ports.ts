@@ -35,12 +35,19 @@ export interface PoolRecord {
   readonly id: string;
   readonly name: string;
   readonly playerIds: readonly string[];
+  /** Ordre choisi par le juge-arbitre pour départager des joueurs à égalité parfaite. */
+  readonly tieOrder: readonly string[];
 }
+
+export type MatchPhase = 'POOL' | 'MAIN' | 'CONSOLATION';
 
 export interface MatchRecord {
   readonly id: string;
   readonly bracketId: string;
+  readonly phase: MatchPhase;
   readonly poolId: string | null;
+  readonly nodeKey: string | null;
+  readonly roundName: string | null;
   readonly position: number;
   readonly player1Id: string | null;
   readonly player2Id: string | null;
@@ -55,17 +62,18 @@ export interface MatchRecord {
 }
 
 /** État d'un match tel qu'il est enregistré après une action du cycle de vie. */
-export type MatchUpdate = Pick<
-  MatchRecord,
-  | 'status'
-  | 'tableNumber'
-  | 'sets'
-  | 'winnerId'
-  | 'forfeitedPlayerId'
-  | 'startedAt'
-  | 'submittedAt'
-  | 'finishedAt'
->;
+export type MatchUpdate = Partial<Pick<MatchRecord, 'player1Id' | 'player2Id'>> &
+  Pick<
+    MatchRecord,
+    | 'status'
+    | 'tableNumber'
+    | 'sets'
+    | 'winnerId'
+    | 'forfeitedPlayerId'
+    | 'startedAt'
+    | 'submittedAt'
+    | 'finishedAt'
+  >;
 
 export interface NewMatch {
   readonly id: string;
@@ -73,6 +81,25 @@ export interface NewMatch {
   readonly position: number;
   readonly player1Id: string;
   readonly player2Id: string;
+}
+
+/** Match d'un arbre de phase finale ; les joueurs connus sont ceux des engagés directs. */
+export interface NewTreeMatch {
+  readonly id: string;
+  readonly phase: Exclude<MatchPhase, 'POOL'>;
+  readonly nodeKey: string;
+  readonly roundName: string;
+  readonly position: number;
+  readonly player1Id: string | null;
+  readonly player2Id: string | null;
+  readonly status: MatchStatus;
+}
+
+export interface KnockoutEntrantRecord {
+  readonly tree: Exclude<MatchPhase, 'POOL'>;
+  readonly seedIndex: number;
+  readonly playerId: string;
+  readonly poolId: string | null;
 }
 
 export interface NewPool {
@@ -133,6 +160,7 @@ export interface PoolRepository {
   listByBracket(tournamentId: string, bracketId: string): Promise<PoolRecord[]>;
   /** Remplace toutes les poules et tous les matchs de poule du tableau (liste vide : les supprime). */
   replacePools(tournamentId: string, bracketId: string, pools: readonly NewPool[]): Promise<void>;
+  setTieOrder(tournamentId: string, poolId: string, playerIds: readonly string[]): Promise<void>;
   /** Remplace les joueurs et les matchs des poules indiquées. */
   replacePoolContents(
     tournamentId: string,
@@ -147,6 +175,22 @@ export interface MatchRepository {
   /** Tous les matchs des tableaux au statut `ACTIF`, dans l'ordre des tableaux, des poules puis des matchs. */
   listInActiveBrackets(tournamentId: string): Promise<MatchRecord[]>;
   save(tournamentId: string, matchId: string, update: MatchUpdate): Promise<void>;
+  insertTreeMatches(
+    tournamentId: string,
+    bracketId: string,
+    matches: readonly NewTreeMatch[],
+  ): Promise<void>;
+  /** Supprime les matchs des arbres de phase finale du tableau (les matchs de poule restent). */
+  deleteTreeMatches(tournamentId: string, bracketId: string): Promise<void>;
+}
+
+export interface KnockoutEntrantRepository {
+  listByBracket(tournamentId: string, bracketId: string): Promise<KnockoutEntrantRecord[]>;
+  replace(
+    tournamentId: string,
+    bracketId: string,
+    entrants: readonly KnockoutEntrantRecord[],
+  ): Promise<void>;
 }
 
 export interface TableRepository {
@@ -173,6 +217,7 @@ export interface CompetitionRepositories {
   readonly brackets: BracketRepository;
   readonly pools: PoolRepository;
   readonly matches: MatchRepository;
+  readonly knockoutEntrants: KnockoutEntrantRepository;
   readonly tables: TableRepository;
   readonly journal: DomainEventJournalPort;
 }

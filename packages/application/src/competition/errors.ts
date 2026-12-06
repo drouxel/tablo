@@ -125,3 +125,65 @@ export class ScoreEntryDisabledError extends Error {
     super('Score entry from the table is disabled for this tournament');
   }
 }
+
+export class PoolNotFoundError extends Error {
+  constructor(readonly poolId: string) {
+    super(`Pool ${poolId} not found`);
+  }
+}
+
+export class PoolTieOrderInvalidError extends Error {
+  constructor() {
+    super('The tie order must list distinct players of the pool');
+  }
+}
+
+export type FinalPhaseBlocker = 'POOLS_NOT_FINISHED' | 'UNRESOLVED_TIES' | 'NOT_ENOUGH_PLAYERS';
+
+export class FinalPhaseNotReadyError extends Error {
+  constructor(readonly blockers: readonly FinalPhaseBlocker[]) {
+    super(`The final phase cannot be generated: ${blockers.join(', ')}`);
+  }
+}
+
+export class FinalPhaseNotApplicableError extends Error {
+  constructor() {
+    super('This bracket format has no final phase to generate');
+  }
+}
+
+export class FinalPhaseAlreadyGeneratedError extends Error {
+  constructor() {
+    super('The final phase of this bracket is already generated');
+  }
+}
+
+export class FinalPhaseNotGeneratedError extends Error {
+  constructor() {
+    super('The final phase of this bracket has not been generated');
+  }
+}
+
+export class FinalPhaseResetRefusedError extends Error {
+  constructor() {
+    super('A match of the final phase has already started');
+  }
+}
+
+export interface AffectedMatchView {
+  readonly matchId: string;
+  readonly label: string;
+  readonly playersLabel: string;
+}
+
+export class CorrectionBlockedError extends Error {
+  constructor(readonly blockingMatches: readonly AffectedMatchView[]) {
+    super('A later match is in progress: the correction is refused');
+  }
+}
+
+export class CorrectionNeedsConfirmationError extends Error {
+  constructor(readonly invalidatedMatches: readonly AffectedMatchView[]) {
+    super('The correction invalidates the results of later matches');
+  }
+}

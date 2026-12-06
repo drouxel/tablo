@@ -141,7 +141,7 @@ export function toPublicMatchView(match: MatchRecord, context: MatchViewContext)
 }
 
 export function poolNameOf(match: MatchRecord, context: MatchViewContext): string | null {
-  return match.poolId === null ? null : (context.poolNames.get(match.poolId) ?? null);
+  return match.poolId === null ? match.roundName : (context.poolNames.get(match.poolId) ?? null);
 }
 
 export function requireBracket(match: MatchRecord, context: MatchViewContext): BracketRecord {
