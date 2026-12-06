@@ -6,12 +6,18 @@ import {
   changePlayerStatus,
   correctMatchResult,
   declareMatchForfeit,
+  generateFinalPhase,
   getActiveTableMatch,
+  getBracketRanking,
+  getFinalPhase,
   getLiveView,
   getPublicMatch,
   getRoomView,
+  getTournamentRankings,
   moveMatchToTable,
   rejectMatchScore,
+  resetFinalPhase,
+  setPoolTieOrder,
   submitMatchScore,
   validateMatch,
   createBracket,
@@ -61,7 +67,10 @@ import type {
   PoolUseCases,
 } from './presentation/http/competition-use-cases';
 import { registerErrorHandler } from './presentation/http/http-errors';
-import { registerAdminArea } from './presentation/http/register-admin-area';
+import {
+  registerAdminArea,
+  type AdminRouteRegistrar,
+} from './presentation/http/register-admin-area';
 import { registerBracketRoutes } from './presentation/http/register-bracket-routes';
 import { registerHealthRoute } from './presentation/http/register-health-route';
 import { registerPlayerRoutes } from './presentation/http/register-player-routes';
@@ -74,6 +83,8 @@ import {
   registerPublicMatchRoutes,
   registerRoomRoutes,
 } from './presentation/http/register-match-routes';
+import type { FinalPhaseUseCases } from './presentation/http/final-phase-use-cases';
+import { registerFinalPhaseRoutes } from './presentation/http/register-final-phase-routes';
 import type { MatchUseCases } from './presentation/http/match-use-cases';
 import {
   registerTournamentAdminRoutes,
@@ -114,7 +125,6 @@ export async function createServer(dependencies: ServerDependencies): Promise<Fa
 
 function registerApiRoutes(server: FastifyInstance, dependencies: ServerDependencies): void {
   const tournamentUseCases = buildTournamentUseCases(dependencies);
-  const competitionUseCases = buildCompetitionUseCases(dependencies);
   const matchUseCases = buildMatchUseCases(dependencies);
   const eventStreamOptions = buildEventStreamOptions(dependencies);
 
@@ -133,14 +143,26 @@ function registerApiRoutes(server: FastifyInstance, dependencies: ServerDependen
   registerAdminArea(server, {
     authorizeReferee: (tournamentId, token) =>
       tournamentUseCases.authorizeReferee(tournamentId, token),
-    registrars: [
-      (adminScope) => registerTournamentAdminRoutes(adminScope, tournamentUseCases),
-      (adminScope) => registerPlayerRoutes(adminScope, competitionUseCases),
-      (adminScope) => registerBracketRoutes(adminScope, competitionUseCases),
-      (adminScope) => registerRoomRoutes(adminScope, matchUseCases),
-      (adminScope) => registerAdminEventsRoute(adminScope, eventStreamOptions),
-    ],
+    registrars: buildAdminRegistrars(dependencies, tournamentUseCases, matchUseCases),
   });
+}
+
+function buildAdminRegistrars(
+  dependencies: ServerDependencies,
+  tournamentUseCases: TournamentUseCases,
+  matchUseCases: MatchUseCases,
+): AdminRouteRegistrar[] {
+  const competitionUseCases = buildCompetitionUseCases(dependencies);
+  const finalPhaseUseCases = buildFinalPhaseUseCases(dependencies);
+  const eventStreamOptions = buildEventStreamOptions(dependencies);
+  return [
+    (adminScope) => registerTournamentAdminRoutes(adminScope, tournamentUseCases),
+    (adminScope) => registerPlayerRoutes(adminScope, competitionUseCases),
+    (adminScope) => registerBracketRoutes(adminScope, competitionUseCases),
+    (adminScope) => registerRoomRoutes(adminScope, matchUseCases),
+    (adminScope) => registerFinalPhaseRoutes(adminScope, finalPhaseUseCases),
+    (adminScope) => registerAdminEventsRoute(adminScope, eventStreamOptions),
+  ];
 }
 
 function buildEventStreamOptions(dependencies: ServerDependencies): EventStreamRouteOptions {
@@ -290,7 +312,34 @@ function buildPoolUseCases(
         targetPoolId,
       ),
     startBracket: (tournamentId, bracketId) =>
-      startBracket({ unitOfWork, eventBus: runtime.realtimeEventBus }, tournamentId, bracketId),
+      startBracket(
+        { unitOfWork, eventBus: runtime.realtimeEventBus, idGenerator, random: runtime.random },
+        tournamentId,
+        bracketId,
+      ),
+  };
+}
+
+function buildFinalPhaseUseCases(dependencies: ServerDependencies): FinalPhaseUseCases {
+  const readRepositories = buildCompetitionRepositories(dependencies.database);
+  const finalPhaseDependencies = {
+    unitOfWork: new KyselyTournamentUnitOfWork(dependencies.database),
+    idGenerator: new UuidV7IdGenerator(),
+    eventBus: dependencies.realtimeEventBus,
+    clock: dependencies.clock,
+  };
+  return {
+    getFinalPhase: (tournamentId, bracketId) =>
+      getFinalPhase(readRepositories, tournamentId, bracketId),
+    generateFinalPhase: (tournamentId, bracketId) =>
+      generateFinalPhase(finalPhaseDependencies, tournamentId, bracketId),
+    resetFinalPhase: (tournamentId, bracketId) =>
+      resetFinalPhase(finalPhaseDependencies, tournamentId, bracketId),
+    setPoolTieOrder: (tournamentId, bracketId, poolId, playerIds) =>
+      setPoolTieOrder(finalPhaseDependencies, tournamentId, bracketId, poolId, playerIds),
+    getBracketRanking: (tournamentId, bracketId) =>
+      getBracketRanking(readRepositories, tournamentId, bracketId),
+    getTournamentRankings: (tournamentId) => getTournamentRankings(readRepositories, tournamentId),
   };
 }
 
@@ -341,8 +390,8 @@ function buildMatchCommands(
       rejectMatchScore(commandDependencies, tournamentId, matchId),
     validateMatch: (tournamentId, matchId, sets) =>
       validateMatch(commandDependencies, tournamentId, matchId, sets),
-    correctMatchResult: (tournamentId, matchId, sets) =>
-      correctMatchResult(commandDependencies, tournamentId, matchId, sets),
+    correctMatchResult: (tournamentId, matchId, sets, isInvalidationConfirmed) =>
+      correctMatchResult(commandDependencies, tournamentId, matchId, sets, isInvalidationConfirmed),
     declareMatchForfeit: (tournamentId, matchId, forfeitedPlayerId) =>
       declareMatchForfeit(commandDependencies, tournamentId, matchId, forfeitedPlayerId),
     submitMatchScore: (tournamentId, matchId, sets) =>

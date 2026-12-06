@@ -1,8 +1,10 @@
 import type {
+  MatchPhase,
   MatchRecord,
   MatchRepository,
   MatchUpdate,
   NewMatch,
+  NewTreeMatch,
   NewPool,
   PoolContentUpdate,
   PoolRecord,
@@ -18,7 +20,7 @@ export class KyselyPoolRepository implements PoolRepository {
   async listByBracket(_tournamentId: string, bracketId: string): Promise<PoolRecord[]> {
     const pools = await this.database
       .selectFrom('pools')
-      .select(['id', 'name'])
+      .select(['id', 'name', 'tie_order'])
       .where('bracket_id', '=', bracketId)
       .orderBy('position')
       .execute();
@@ -41,6 +43,7 @@ export class KyselyPoolRepository implements PoolRepository {
       playerIds: members
         .filter((member) => member.pool_id === pool.id)
         .map((member) => member.player_id),
+      tieOrder: pool.tie_order as string[],
     }));
   }
 
@@ -65,12 +68,29 @@ export class KyselyPoolRepository implements PoolRepository {
     }
   }
 
+  async setTieOrder(
+    _tournamentId: string,
+    poolId: string,
+    playerIds: readonly string[],
+  ): Promise<void> {
+    await this.database
+      .updateTable('pools')
+      .set({ tie_order: JSON.stringify(playerIds) })
+      .where('id', '=', poolId)
+      .execute();
+  }
+
   async replacePoolContents(
     _tournamentId: string,
     bracketId: string,
     updates: readonly PoolContentUpdate[],
   ): Promise<void> {
     for (const update of updates) {
+      await this.database
+        .updateTable('pools')
+        .set({ tie_order: '[]' })
+        .where('id', '=', update.poolId)
+        .execute();
       await this.database.deleteFrom('pool_players').where('pool_id', '=', update.poolId).execute();
       await this.database.deleteFrom('matches').where('pool_id', '=', update.poolId).execute();
       await this.insertMembers(update.poolId, update.playerIds);
@@ -160,6 +180,8 @@ export class KyselyMatchRepository implements MatchRepository {
     await this.database
       .updateTable('matches')
       .set({
+        ...(update.player1Id === undefined ? {} : { player1_id: update.player1Id }),
+        ...(update.player2Id === undefined ? {} : { player2_id: update.player2Id }),
         status: update.status,
         table_number: update.tableNumber,
         sets: update.sets === null ? null : JSON.stringify(update.sets),
@@ -172,13 +194,50 @@ export class KyselyMatchRepository implements MatchRepository {
       .where('id', '=', matchId)
       .execute();
   }
+
+  async insertTreeMatches(
+    _tournamentId: string,
+    bracketId: string,
+    matches: readonly NewTreeMatch[],
+  ): Promise<void> {
+    if (matches.length === 0) {
+      return;
+    }
+    await this.database
+      .insertInto('matches')
+      .values(
+        matches.map((match) => ({
+          id: match.id,
+          bracket_id: bracketId,
+          phase: match.phase,
+          node_key: match.nodeKey,
+          round_name: match.roundName,
+          position: match.position,
+          player1_id: match.player1Id,
+          player2_id: match.player2Id,
+          status: match.status,
+        })),
+      )
+      .execute();
+  }
+
+  async deleteTreeMatches(_tournamentId: string, bracketId: string): Promise<void> {
+    await this.database
+      .deleteFrom('matches')
+      .where('bracket_id', '=', bracketId)
+      .where('phase', '<>', 'POOL')
+      .execute();
+  }
 }
 
 function toMatchRecord(row: Selectable<MatchesTable>): MatchRecord {
   return {
     id: row.id,
     bracketId: row.bracket_id,
+    phase: row.phase as MatchPhase,
     poolId: row.pool_id,
+    nodeKey: row.node_key,
+    roundName: row.round_name,
     position: row.position,
     player1Id: row.player1_id,
     player2Id: row.player2_id,

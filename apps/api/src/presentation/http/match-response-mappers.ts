@@ -8,6 +8,7 @@ import type {
   RoomMatchView,
   RoomView,
 } from '@tablo/application';
+import { toBracketTreeResponse } from './final-phase-response-mappers';
 import type {
   ActiveTableMatchResponse,
   LiveMatch,
@@ -104,6 +105,9 @@ export function toLiveViewResponse(view: LiveView): LiveViewResponse {
       standings: pool.standings.map((standing) => ({ ...standing })),
       matches: pool.matches.map(toLiveMatchResponse),
     })),
-    brackets: view.brackets.map((bracket) => ({ ...bracket })),
+    brackets: view.brackets.map((bracket) => ({
+      ...bracket,
+      trees: bracket.trees.map(toBracketTreeResponse),
+    })),
   };
 }

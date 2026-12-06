@@ -31,6 +31,7 @@ export interface MatchUseCases {
     tournamentId: string,
     matchId: string,
     sets: readonly SetScore[],
+    isInvalidationConfirmed: boolean,
   ): Promise<RoomMatchView>;
   declareMatchForfeit(
     tournamentId: string,

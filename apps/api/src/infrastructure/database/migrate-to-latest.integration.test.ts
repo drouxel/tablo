@@ -28,6 +28,7 @@ describe('migrateToLatest', () => {
       '0002_create_tournaments',
       '0003_create_competition',
       '0004_create_match_lifecycle',
+      '0005_create_final_phase',
     ]);
     await expect(duplicateInsertion).rejects.toThrow();
     await database.destroy();

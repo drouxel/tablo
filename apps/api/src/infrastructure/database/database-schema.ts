@@ -64,6 +64,7 @@ export interface PoolsTable {
   bracket_id: string;
   name: string;
   position: number;
+  tie_order: ColumnType<unknown, string | undefined, string>;
 }
 
 export interface PoolPlayersTable {
@@ -83,12 +84,22 @@ export interface MatchesTable {
   status: Generated<string>;
   winner_id: string | null;
   forfeited_player_id: string | null;
+  node_key: string | null;
+  round_name: string | null;
   table_number: number | null;
   sets: ColumnType<unknown, string | null, string | null>;
   started_at: Date | null;
   submitted_at: Date | null;
   finished_at: Date | null;
   created_at: Generated<Date>;
+}
+
+export interface KnockoutEntrantsTable {
+  bracket_id: string;
+  tree: string;
+  seed_index: number;
+  player_id: string;
+  pool_id: string | null;
 }
 
 export interface DomainEventsTable {
@@ -110,4 +121,5 @@ export interface DatabaseSchema {
   pool_players: PoolPlayersTable;
   matches: MatchesTable;
   domain_events: DomainEventsTable;
+  knockout_entrants: KnockoutEntrantsTable;
 }

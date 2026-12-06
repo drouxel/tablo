@@ -1,5 +1,14 @@
 import {
   AlreadyRegisteredError,
+  CorrectionBlockedError,
+  CorrectionNeedsConfirmationError,
+  FinalPhaseAlreadyGeneratedError,
+  FinalPhaseNotApplicableError,
+  FinalPhaseNotGeneratedError,
+  FinalPhaseNotReadyError,
+  FinalPhaseResetRefusedError,
+  PoolNotFoundError,
+  PoolTieOrderInvalidError,
   MatchNotFoundError,
   PlayerBusyError,
   ScoreEntryDisabledError,
@@ -184,6 +193,45 @@ function mapMatchRuleErrors(error: unknown): ErrorResponse | undefined {
   return undefined;
 }
 
+const mapFinalPhaseErrors: ErrorMapper = (error) => {
+  if (error instanceof FinalPhaseNotReadyError) {
+    return failure(409, API_ERROR_CODES.finalPhaseNotReady, { blockers: error.blockers });
+  }
+  if (error instanceof FinalPhaseNotApplicableError) {
+    return failure(409, API_ERROR_CODES.finalPhaseNotApplicable);
+  }
+  if (error instanceof FinalPhaseAlreadyGeneratedError) {
+    return failure(409, API_ERROR_CODES.finalPhaseAlreadyGenerated);
+  }
+  if (error instanceof FinalPhaseNotGeneratedError) {
+    return failure(409, API_ERROR_CODES.finalPhaseNotGenerated);
+  }
+  if (error instanceof FinalPhaseResetRefusedError) {
+    return failure(409, API_ERROR_CODES.finalPhaseResetRefused);
+  }
+  return mapTieOrderAndCorrectionErrors(error);
+};
+
+function mapTieOrderAndCorrectionErrors(error: unknown): ErrorResponse | undefined {
+  if (error instanceof PoolNotFoundError) {
+    return failure(404, API_ERROR_CODES.poolNotFound);
+  }
+  if (error instanceof PoolTieOrderInvalidError) {
+    return failure(400, API_ERROR_CODES.poolTieOrderInvalid);
+  }
+  if (error instanceof CorrectionBlockedError) {
+    return failure(409, API_ERROR_CODES.correctionBlocked, {
+      blockingMatches: error.blockingMatches,
+    });
+  }
+  if (error instanceof CorrectionNeedsConfirmationError) {
+    return failure(409, API_ERROR_CODES.correctionNeedsConfirmation, {
+      invalidatedMatches: error.invalidatedMatches,
+    });
+  }
+  return undefined;
+}
+
 const mapBodyParsingError: ErrorMapper = (error) => {
   const isBodyParsingError =
     typeof error === 'object' &&
@@ -211,6 +259,7 @@ const ERROR_MAPPERS: readonly ErrorMapper[] = [
   mapPlayerErrors,
   mapBracketErrors,
   mapMatchErrors,
+  mapFinalPhaseErrors,
   mapBodyParsingError,
   mapRateLimitError,
 ];

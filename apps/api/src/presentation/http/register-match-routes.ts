@@ -132,8 +132,15 @@ function registerScoreActions(adminScope: FastifyInstance, useCases: MatchUseCas
     return toRoomMatchResponse(await useCases.validateMatch(tournamentId, matchId, sets));
   });
   registerMatchAction(adminScope, 'correct', async (request, tournamentId, matchId) => {
-    const { sets } = parseBody(correctMatchRequestSchema, request.body);
-    return toRoomMatchResponse(await useCases.correctMatchResult(tournamentId, matchId, sets));
+    const body = parseBody(correctMatchRequestSchema, request.body);
+    return toRoomMatchResponse(
+      await useCases.correctMatchResult(
+        tournamentId,
+        matchId,
+        body.sets,
+        body.confirmInvalidation === true,
+      ),
+    );
   });
   registerMatchAction(adminScope, 'forfeit', async (request, tournamentId, matchId) => {
     const { forfeitedPlayerId } = parseBody(declareForfeitRequestSchema, request.body);

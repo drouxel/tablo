@@ -7,6 +7,7 @@ import type { Kysely } from 'kysely';
 import type { DatabaseSchema } from '../database/database-schema';
 import { KyselyTournamentRepository } from '../tournaments/kysely-tournament-repository';
 import { KyselyBracketRepository, KyselyRegistrationRepository } from './kysely-bracket-repository';
+import { KyselyKnockoutEntrantRepository } from './kysely-knockout-entrant-repository';
 import { KyselyPlayerRepository } from './kysely-player-repository';
 import { KyselyMatchRepository, KyselyPoolRepository } from './kysely-pool-and-match-repositories';
 import {
@@ -25,6 +26,7 @@ export function buildCompetitionRepositories(
     brackets: new KyselyBracketRepository(database),
     pools: new KyselyPoolRepository(database),
     matches: new KyselyMatchRepository(database),
+    knockoutEntrants: new KyselyKnockoutEntrantRepository(database),
     tables: new KyselyTableRepository(database),
     journal: new KyselyDomainEventJournal(database),
   };
