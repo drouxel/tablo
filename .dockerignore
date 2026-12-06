@@ -1,0 +1,10 @@
+.git
+.github
+.husky
+**/node_modules
+**/dist
+**/coverage
+**/.angular
+architecture-technique-tournoi-tt
+product-backlog-tournoi-tt
+.env

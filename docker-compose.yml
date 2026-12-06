@@ -1,0 +1,35 @@
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tablo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tablo}
+      POSTGRES_DB: tablo
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tablo -d tablo']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      INSTANCE_CREATION_KEY: ${INSTANCE_CREATION_KEY:-}
+      DATABASE_URL: postgres://tablo:${POSTGRES_PASSWORD:-tablo}@database:5432/tablo
+    ports:
+      - '${PORT:-3000}:3000'
+
+volumes:
+  database-data:

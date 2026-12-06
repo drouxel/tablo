@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.angular
+pnpm-lock.yaml
+architecture-technique-tournoi-tt
+product-backlog-tournoi-tt
+*.md
