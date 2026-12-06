@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light;
+
+  --color-bg: #f3f6fb;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #e8edf6;
+  --color-ink: #0d1b2e;
+  --color-ink-muted: #3f4d63;
+  --color-ink-subtle: #56647b;
+  --color-table: #0a4db5;
+  --color-table-hover: #083f94;
+  --color-table-soft: #dce8fb;
+  --color-on-table: #ffffff;
+  --color-ball: #ff7a1a;
+  --color-ball-ink: #9a3f00;
+  --color-ball-soft: #ffe9d6;
+  --color-on-ball: #1a0d00;
+  --color-success: #11693a;
+  --color-success-soft: #ddf3e6;
+  --color-warning: #7a4a00;
+  --color-warning-soft: #fcefd0;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe1df;
+  --color-on-danger: #ffffff;
+  --color-line: #d3dae6;
+  --color-line-strong: #b5c0d2;
+  --color-control-border: #76839a;
+
+  --shadow-2: 0 8px 24px rgb(13 27 46 / 16%);
+  --color-overlay: rgb(13 27 46 / 56%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0a1120;
+  --color-surface: #121b2e;
+  --color-surface-sunken: #070c17;
+  --color-ink: #eaf0fb;
+  --color-ink-muted: #a8b5cc;
+  --color-ink-subtle: #8e9bb3;
+  --color-table: #6b9bff;
+  --color-table-hover: #8bb0ff;
+  --color-table-soft: #1a2b52;
+  --color-on-table: #06122b;
+  --color-ball: #ff8a33;
+  --color-ball-ink: #ffa56a;
+  --color-ball-soft: #3a2210;
+  --color-on-ball: #1a0d00;
+  --color-success: #4cc38a;
+  --color-success-soft: #12301f;
+  --color-warning: #f2b84b;
+  --color-warning-soft: #35270b;
+  --color-danger: #ff8078;
+  --color-danger-soft: #3a1512;
+  --color-on-danger: #2a0a08;
+  --color-line: #22304b;
+  --color-line-strong: #34456a;
+  --color-control-border: #6e7e9c;
+
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 50%);
+  --color-overlay: rgb(0 0 0 / 64%);
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --font-sans:
+    'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-score:
+    'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    'Geist Mono Variable', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas,
+    monospace;
+
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-score-xl: 128px;
+
+  --duration-hover: 150ms;
+  --duration-sheet: 200ms;
+}

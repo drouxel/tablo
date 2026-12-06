@@ -1,0 +1,31 @@
+<app-public-screen
+  [connectionStatus]="realtimeConnection.connectionStatus()"
+  [announcement]="announcement()"
+>
+  @switch (tournamentStore.status()) { @case ('ready') { @if (!isUnknownTable()) { @switch
+  (matchStore.status()) { @case ('ready') { @if (matchStore.match(); as match) {
+  <app-match-panel [match]="match" />
+  } @else {
+  <div class="waiting-screen">
+    <h1 class="table-label">
+      <span aria-hidden="true">{{ tableLabel() }}</span>
+      <span class="visually-hidden">Table {{ tableNumber() }}</span>
+    </h1>
+    <p class="tournament-name">{{ tournamentStore.tournament()?.name }}</p>
+    <p class="waiting">
+      <app-icon [icon]="clockIcon" [size]="24" />
+      <span>En attente d'un match</span>
+    </p>
+  </div>
+  } } @case ('error') {
+  <app-load-failure [message]="matchStore.failureMessage()" (retryRequested)="retry()" />
+  } @default {
+  <p class="status">Chargement de la table…</p>
+  } } } } @case ('error') {
+  <app-load-failure [message]="tournamentStore.failureMessage()" (retryRequested)="retry()" />
+  } @case ('not-found') {
+  <p class="status">Tournoi introuvable…</p>
+  } @default {
+  <p class="status">Chargement de la table…</p>
+  } }
+</app-public-screen>

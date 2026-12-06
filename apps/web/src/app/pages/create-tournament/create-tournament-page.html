@@ -1,0 +1,197 @@
+<main class="create">
+  <app-brand />
+  <div class="intro">
+    <h1 class="title">Créer un tournoi</h1>
+    <p class="subtitle">Renseignez la configuration. Elle reste modifiable par le juge-arbitre.</p>
+  </div>
+
+  @switch (instanceStatus()) { @case ('loading') {
+  <p class="status" role="status">Chargement…</p>
+  } @case ('error') {
+  <app-load-failure [message]="instanceFailureMessage()" (retryRequested)="loadInstanceInfo()" />
+  } @case ('ready') {
+  <form class="card form" novalidate (submit)="submit($event)">
+    <section class="section" aria-labelledby="section-tournament">
+      <h2 class="section-title" id="section-tournament">Tournoi</h2>
+      <app-form-field
+        fieldId="create-name"
+        label="Nom du tournoi"
+        [hint]="hintOf('name')"
+        [error]="errorMessages().name ?? null"
+      >
+        <input
+          class="input"
+          id="create-name"
+          type="text"
+          autocomplete="off"
+          [value]="values().name"
+          [attr.aria-invalid]="ariaInvalid('name')"
+          [attr.aria-describedby]="describedBy('name')"
+          (input)="updateTextField('name', $event)"
+        />
+      </app-form-field>
+      <div class="row">
+        <app-form-field fieldId="create-date" label="Date" [error]="errorMessages().date ?? null">
+          <input
+            class="input"
+            id="create-date"
+            type="date"
+            [value]="values().date"
+            [attr.aria-invalid]="ariaInvalid('date')"
+            [attr.aria-describedby]="describedBy('date')"
+            (input)="updateTextField('date', $event)"
+          />
+        </app-form-field>
+        <app-form-field
+          fieldId="create-tableCount"
+          label="Nombre de tables"
+          [hint]="hintOf('tableCount')"
+          [error]="errorMessages().tableCount ?? null"
+        >
+          <input
+            class="input"
+            id="create-tableCount"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="64"
+            [value]="values().tableCount"
+            [attr.aria-invalid]="ariaInvalid('tableCount')"
+            [attr.aria-describedby]="describedBy('tableCount')"
+            (input)="updateTextField('tableCount', $event)"
+          />
+        </app-form-field>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="section-rules">
+      <h2 class="section-title" id="section-rules">Règles</h2>
+      <fieldset class="choices">
+        <legend class="legend">Politique multi-tableaux</legend>
+        @for (option of policyOptions; track option.value) {
+        <label class="choice" [class.is-selected]="values().policyKind === option.value">
+          <input
+            type="radio"
+            name="policyKind"
+            [value]="option.value"
+            [checked]="values().policyKind === option.value"
+            (change)="selectPolicyKind(option.value)"
+          />
+          <span class="choice-text">
+            <span class="choice-label">{{ option.label }}</span>
+            <span class="choice-description">{{ option.description }}</span>
+          </span>
+        </label>
+        }
+      </fieldset>
+      @if (isMaximumBracketsFieldVisible()) {
+      <app-form-field
+        fieldId="create-maximumBracketsPerPlayer"
+        label="Nombre maximal de tableaux par joueur"
+        [error]="errorMessages().maximumBracketsPerPlayer ?? null"
+      >
+        <input
+          class="input narrow"
+          id="create-maximumBracketsPerPlayer"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [value]="values().maximumBracketsPerPlayer"
+          [attr.aria-invalid]="ariaInvalid('maximumBracketsPerPlayer')"
+          [attr.aria-describedby]="describedBy('maximumBracketsPerPlayer')"
+          (input)="updateTextField('maximumBracketsPerPlayer', $event)"
+        />
+      </app-form-field>
+      }
+      <fieldset class="choices">
+        <legend class="legend">Remontée des scores</legend>
+        @for (option of scoreEntryModeOptions; track option.value) {
+        <label class="choice" [class.is-selected]="values().scoreEntryMode === option.value">
+          <input
+            type="radio"
+            name="scoreEntryMode"
+            [value]="option.value"
+            [checked]="values().scoreEntryMode === option.value"
+            (change)="selectScoreEntryMode(option.value)"
+          />
+          <span class="choice-text">
+            <span class="choice-label">{{ option.label }}</span>
+            <span class="choice-description">{{ option.description }}</span>
+          </span>
+        </label>
+        }
+      </fieldset>
+    </section>
+
+    <section class="section" aria-labelledby="section-access">
+      <h2 class="section-title" id="section-access">Accès juge-arbitre</h2>
+      <div class="row">
+        <app-form-field
+          fieldId="create-pin"
+          label="Code PIN du juge-arbitre"
+          [hint]="hintOf('pin')"
+          [error]="errorMessages().pin ?? null"
+        >
+          <input
+            class="input"
+            id="create-pin"
+            type="password"
+            autocomplete="new-password"
+            [value]="values().pin"
+            [attr.aria-invalid]="ariaInvalid('pin')"
+            [attr.aria-describedby]="describedBy('pin')"
+            (input)="updateTextField('pin', $event)"
+          />
+        </app-form-field>
+        <app-form-field
+          fieldId="create-pinConfirmation"
+          label="Confirmer le code PIN"
+          [error]="errorMessages().pinConfirmation ?? null"
+        >
+          <input
+            class="input"
+            id="create-pinConfirmation"
+            type="password"
+            autocomplete="new-password"
+            [value]="values().pinConfirmation"
+            [attr.aria-invalid]="ariaInvalid('pinConfirmation')"
+            [attr.aria-describedby]="describedBy('pinConfirmation')"
+            (input)="updateTextField('pinConfirmation', $event)"
+          />
+        </app-form-field>
+      </div>
+      @if (isCreationKeyRequired()) {
+      <app-form-field
+        fieldId="create-creationKey"
+        label="Clé de création"
+        [hint]="hintOf('creationKey')"
+        [error]="errorMessages().creationKey ?? null"
+      >
+        <input
+          class="input"
+          id="create-creationKey"
+          type="password"
+          autocomplete="off"
+          [value]="values().creationKey"
+          [attr.aria-invalid]="ariaInvalid('creationKey')"
+          [attr.aria-describedby]="describedBy('creationKey')"
+          (input)="updateTextField('creationKey', $event)"
+        />
+      </app-form-field>
+      }
+    </section>
+
+    @if (formMessage(); as message) {
+    <app-alert>{{ message }}</app-alert>
+    }
+    <div class="actions">
+      <button type="submit" class="button button-primary" [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+        <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+        }
+        <span>{{ isSubmitting() ? 'Création en cours' : 'Créer le tournoi' }}</span>
+      </button>
+    </div>
+  </form>
+  } }
+</main>

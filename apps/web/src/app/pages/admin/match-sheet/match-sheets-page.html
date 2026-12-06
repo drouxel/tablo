@@ -1,0 +1,124 @@
+<div class="sheets-page">
+  <div class="toolbar">
+    <a class="button button-secondary" [routerLink]="['/t', tournamentId(), 'admin']">
+      <app-icon [icon]="arrowLeftIcon" [size]="18" />
+      <span>Retour à la salle</span>
+    </a>
+    <p class="toolbar-hint">Format A4 portrait, une feuille par match.</p>
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="sheets().length === 0"
+      (click)="print()"
+    >
+      <app-icon [icon]="printerIcon" [size]="18" />
+      <span>Imprimer</span>
+    </button>
+  </div>
+
+  @if (hasFailed()) {
+  <div class="notice">
+    <app-load-failure
+      message="Impossible de charger les feuilles de match. Réessayez."
+      (retryRequested)="retry()"
+    />
+  </div>
+  } @else if (isReady()) { @if (missingMessage(); as message) {
+  <p class="notice warning" role="status">{{ message }}</p>
+  } @if (sheets().length === 0) {
+  <p class="notice" role="status">
+    Aucune feuille à imprimer. Affectez d'abord les matchs à une table.
+  </p>
+  } @else {
+  <div class="sheets">
+    @for (sheet of sheets(); track sheet.matchId) {
+    <article class="sheet" [attr.aria-label]="sheet.player1Name + ' contre ' + sheet.player2Name">
+      <header class="sheet-head">
+        <p class="tournament-name">{{ sheet.tournamentName }}</p>
+        <p class="bracket-label">{{ sheet.bracketLabel }}</p>
+      </header>
+
+      <p class="table-title">
+        <span class="table-word">TABLE</span>{{ ' ' }} @if (sheet.tableNumber !== null) {
+        <span class="table-number">{{ sheet.tableNumber }}</span>
+        } @else {
+        <span class="table-blank" aria-hidden="true"></span>
+        }
+      </p>
+
+      <div class="players">
+        <p class="player">{{ sheet.player1Name }}</p>
+        <p class="versus">contre</p>
+        <p class="player">{{ sheet.player2Name }}</p>
+      </div>
+
+      <table class="grid">
+        <thead>
+          <tr>
+            <th rowspan="2" scope="col" class="set-column">Manche</th>
+            <th colspan="2" scope="colgroup">{{ sheet.player1Name }}</th>
+            <th colspan="2" scope="colgroup">{{ sheet.player2Name }}</th>
+          </tr>
+          <tr>
+            <th scope="col">Points</th>
+            <th scope="col" class="box-column">Gagnée</th>
+            <th scope="col">Points</th>
+            <th scope="col" class="box-column">Gagnée</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (setNumber of sheet.setNumbers; track setNumber) {
+          <tr>
+            <th scope="row" class="set-column">{{ setNumber }}</th>
+            <td></td>
+            <td class="box-column"><span class="tick-box"></span></td>
+            <td></td>
+            <td class="box-column"><span class="tick-box"></span></td>
+          </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="final">
+        <p class="final-line">
+          <span>Score final en manches</span>
+          <span class="blank"></span>
+          <span aria-hidden="true">–</span>
+          <span class="blank"></span>
+        </p>
+        <p class="final-line">
+          <span>Vainqueur</span>
+          <span class="blank wide"></span>
+        </p>
+      </div>
+
+      <div class="signatures">
+        <p class="signature"><span class="signature-line"></span>Signature de l'arbitre</p>
+        <p class="signature"><span class="signature-line"></span>Signature du juge-arbitre</p>
+      </div>
+
+      @if (sheet.qr; as qr) {
+      <footer class="qr-block">
+        <svg
+          class="qr"
+          role="img"
+          shape-rendering="crispEdges"
+          [attr.aria-label]="'QR code du match ' + sheet.player1Name + ' contre ' + sheet.player2Name"
+          [attr.viewBox]="'0 0 ' + qr.viewBoxSize + ' ' + qr.viewBoxSize"
+        >
+          <rect class="qr-background" width="100%" height="100%" />
+          <path class="qr-modules" [attr.d]="qr.pathData" />
+        </svg>
+        <div class="qr-text">
+          <p class="qr-title">Saisie du score au téléphone</p>
+          <p class="url">{{ sheet.accessUrl }}</p>
+        </div>
+      </footer>
+      }
+    </article>
+    }
+  </div>
+  } } @else {
+  <p class="notice" role="status">Préparation des feuilles…</p>
+  }
+</div>

@@ -1,0 +1,26 @@
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.winner {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.score {
+  font-family: var(--font-score);
+  font-size: var(--text-score-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.forfeit {
+  color: var(--color-ink-muted);
+}

@@ -1,0 +1,55 @@
+<app-modal [heading]="'Tableaux de ' + playerName()" (closeRequested)="closed.emit()">
+  <p class="hint">
+    Changer une inscription supprime les poules déjà générées du tableau : il faudra les générer à
+    nouveau.
+  </p>
+  @if (rows().length === 0) {
+  <p class="empty">Aucun tableau. Créez un tableau pour y inscrire des joueurs.</p>
+  } @else {
+  <ul class="rows">
+    @for (row of rows(); track row.bracketId) {
+    <li class="row">
+      <div class="row-text">
+        <span class="row-name">{{ row.name }}</span>
+        <span class="row-format">{{ row.formatLabel }}</span>
+        @if (row.isLocked) {
+        <span class="row-locked" [id]="'locked-' + row.bracketId">{{ lockedExplanation }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="row.isLocked || pendingBracketId() !== null"
+        [attr.aria-describedby]="row.isLocked ? 'locked-' + row.bracketId : null"
+        (click)="toggle(row)"
+      >
+        {{ row.isRegistered ? 'Retirer' : 'Inscrire' }}
+        <span class="visually-hidden"> {{ row.isRegistered ? 'de' : 'à' }} {{ row.name }}</span>
+      </button>
+    </li>
+    }
+  </ul>
+  } @if (conflict(); as pendingConflict) {
+  <app-alert tone="warning">
+    <span>{{ pendingConflict.message }}</span>
+    <span class="conflict-actions">
+      <button type="button" class="button button-secondary button-small" (click)="cancelConflict()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="pendingBracketId() !== null"
+        (click)="forceRegistration()"
+      >
+        Forcer l'inscription
+      </button>
+    </span>
+  </app-alert>
+  } @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button type="button" class="button button-secondary" (click)="closed.emit()">Fermer</button>
+  </div>
+</app-modal>

@@ -1,0 +1,11 @@
+<section class="notice" aria-labelledby="submitted-title">
+  <span class="notice-icon"><app-icon [icon]="icon" [size]="32" /></span>
+  <h2 #title id="submitted-title" class="notice-title" tabindex="-1">
+    Score transmis, en attente de validation
+  </h2>
+  <p class="notice-text">Le juge-arbitre valide le score. Cet écran se met à jour tout seul.</p>
+</section>
+@if (match().sets) {
+<p class="score" aria-label="Score en manches">{{ scoreText() }}</p>
+<app-set-scores-table [match]="match()" />
+}

@@ -1,0 +1,43 @@
+<app-modal heading="Affecter à une table" (closeRequested)="cancelled.emit()">
+  <div class="match">
+    <p class="names">{{ row().title }}</p>
+    <p class="origin">{{ row().origin }}</p>
+  </div>
+  @if (hasFreeTable()) {
+  <div class="field">
+    <label class="label" for="assign-table">Table</label>
+    <select class="input" id="assign-table" data-autofocus (change)="chooseTable($event)">
+      @for (tableNumber of freeTableNumbers(); track tableNumber) {
+      <option [value]="tableNumber" [selected]="tableNumber === selectedTable()">
+        {{ formatTableLabel(tableNumber) }}
+      </option>
+      }
+    </select>
+  </div>
+  } @else {
+  <p class="origin">Aucune table libre pour le moment.</p>
+  } @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isPending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="isPending() || selectedTable() === null"
+      (click)="confirm()"
+    >
+      @if (isPending()) {
+      <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+      }
+      <span>Affecter</span>
+    </button>
+  </div>
+</app-modal>

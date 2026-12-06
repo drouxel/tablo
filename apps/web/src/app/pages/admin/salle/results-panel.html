@@ -1,0 +1,28 @@
+<section class="panel" aria-labelledby="results-title">
+  <h2 class="title" id="results-title">Derniers résultats</h2>
+  <ul class="items">
+    @for (item of items(); track item.matchId) {
+    <li class="item" [attr.data-match-id]="item.matchId">
+      <div class="body">
+        <p class="players">{{ item.players }}</p>
+        <p class="origin">{{ item.origin }}</p>
+      </div>
+      <span class="score" [class.is-forfeit]="item.isForfeit">{{ item.scoreLabel }}</span>
+      @if (item.canCorrect) {
+      <button
+        type="button"
+        class="button button-ghost button-small"
+        [disabled]="isBusy()"
+        [attr.aria-label]="'Corriger le score de ' + item.players"
+        (click)="correctRequested.emit(item.matchId)"
+      >
+        <app-icon [icon]="pencilIcon" [size]="16" />
+        <span>Corriger</span>
+      </button>
+      }
+    </li>
+    } @empty {
+    <li class="empty">Aucun match terminé.</li>
+    }
+  </ul>
+</section>

@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.scores {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.head,
+.player,
+.cell {
+  padding: var(--space-3);
+  font-weight: 400;
+}
+
+.head {
+  color: var(--color-ink-subtle);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+tbody tr:first-child > * {
+  border-top: 1px solid var(--color-line);
+}
+
+.player {
+  max-width: 9rem;
+  color: var(--color-ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.cell.is-won {
+  color: var(--color-ink);
+  font-weight: 700;
+}

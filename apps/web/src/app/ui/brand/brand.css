@@ -1,0 +1,27 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.symbol {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.bracket {
+  stroke: var(--color-table);
+}
+
+.ball {
+  fill: var(--color-ball);
+}
+
+.wordmark {
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}

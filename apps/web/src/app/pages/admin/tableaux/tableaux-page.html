@@ -1,0 +1,53 @@
+<div class="page">
+  <app-page-header heading="Tableaux" subtitle="Configuration et poules de chaque tableau">
+    <a
+      class="button button-primary"
+      [routerLink]="['/t', tournamentId(), 'admin', 'tableaux', 'nouveau']"
+    >
+      <app-icon [icon]="plusIcon" [size]="18" />
+      <span>Créer un tableau</span>
+    </a>
+  </app-page-header>
+
+  @switch (store.status()) { @case ('ready') { @if (cards().length === 0) {
+  <section class="card empty" aria-labelledby="empty-title">
+    <h2 class="empty-title" id="empty-title">Aucun tableau</h2>
+    <p class="empty-text">
+      Créez un tableau pour y inscrire des joueurs, préparer les poules et lancer la compétition.
+    </p>
+  </section>
+  } @else {
+  <ul class="grid">
+    @for (card of cards(); track card.id) {
+    <li class="card bracket">
+      <div class="bracket-head">
+        <h2 class="bracket-name">
+          <a
+            class="bracket-link"
+            [routerLink]="['/t', tournamentId(), 'admin', 'tableaux', card.id]"
+            >{{ card.name }}</a
+          >
+        </h2>
+        <app-status-badge
+          [label]="card.status.label"
+          [tone]="card.status.tone"
+          [icon]="card.status.icon"
+        />
+      </div>
+      <p class="bracket-format">{{ card.formatLabel }}</p>
+      <p class="bracket-detail">{{ card.rulesLabel }}</p>
+      @if (card.poolLabel; as poolLabel) {
+      <p class="bracket-detail">{{ poolLabel }}</p>
+      } @if (card.exclusiveGroup; as exclusiveGroup) {
+      <p class="bracket-detail">Groupe : {{ exclusiveGroup }}</p>
+      }
+      <p class="registered">{{ card.registeredLabel }}</p>
+    </li>
+    }
+  </ul>
+  } } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement des tableaux…</p>
+  } }
+</div>

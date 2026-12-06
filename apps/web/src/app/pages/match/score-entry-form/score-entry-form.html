@@ -1,0 +1,81 @@
+<form class="entry" novalidate (submit)="submit($event)">
+  <section class="summary" aria-label="Manches gagnées">
+    <p class="summary-score" aria-hidden="true">{{ scoreText() }}</p>
+    <p class="visually-hidden" role="status">{{ scoreAnnouncement() }}</p>
+    <p class="grid names" aria-hidden="true">
+      <span></span>
+      @for (field of fields(); track field.side) {
+      <span class="name">{{ field.playerName }}</span>
+      }
+    </p>
+  </section>
+
+  @if (failureMessage(); as message) {
+  <div #failureBox class="failure" tabindex="-1">
+    <app-alert [tone]="failureTone()">
+      <span>{{ message }}</span>
+    </app-alert>
+  </div>
+  }
+
+  <ol class="sets">
+    @for (row of view().rows; track row.setNumber; let setIndex = $index) {
+    <li
+      class="set"
+      [attr.data-invalid]="isErrorVisible(row) ? 'true' : null"
+      (focusin)="focusedSetNumber.set(row.setNumber)"
+      (focusout)="focusedSetNumber.set(null)"
+    >
+      <div class="grid">
+        <span class="set-title">Manche {{ row.setNumber }}</span>
+        @for (field of fields(); track field.side) {
+        <input
+          class="points"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          maxlength="3"
+          [id]="'set-' + row.setNumber + '-' + field.side"
+          [attr.aria-label]="'Manche ' + row.setNumber + ', points de ' + field.playerName"
+          [attr.aria-invalid]="isErrorVisible(row) ? 'true' : null"
+          [attr.aria-describedby]="isErrorVisible(row) ? 'set-' + row.setNumber + '-error' : null"
+          [value]="readPointsText(row, field.side)"
+          (input)="updatePoints($event, setIndex, field.side)"
+        />
+        }
+      </div>
+      @if (isErrorVisible(row)) {
+      <p class="set-error" role="alert" [id]="'set-' + row.setNumber + '-error'">
+        <app-icon [icon]="errorIcon" [size]="16" />
+        <span>{{ row.errorMessage }}</span>
+      </p>
+      }
+    </li>
+    }
+  </ol>
+
+  <div class="actions">
+    @if (!view().canSend) {
+    <p class="hint" id="send-hint">{{ sendHint() }}</p>
+    }
+    <button
+      type="submit"
+      class="button button-primary action"
+      [disabled]="!view().canSend || isSending()"
+      [attr.aria-describedby]="view().canSend ? null : 'send-hint'"
+    >
+      <app-icon [icon]="sendIcon" [size]="24" />
+      <span>Envoyer le score au juge-arbitre</span>
+    </button>
+    <button
+      type="button"
+      class="button button-secondary action"
+      [disabled]="drafts().length === 0 || isSending()"
+      (click)="undoLastSet()"
+    >
+      <app-icon [icon]="undoIcon" [size]="24" />
+      <span>Effacer la dernière manche</span>
+    </button>
+  </div>
+</form>

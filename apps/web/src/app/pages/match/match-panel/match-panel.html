@@ -1,0 +1,18 @@
+<app-match-header [match]="match()" [showPlayers]="infoMessage() !== null" />
+@if (infoMessage(); as message) {
+<p class="info">
+  <app-icon [icon]="infoIcon" [size]="20" />
+  <span>{{ message }}</span>
+</p>
+} @else { @switch (match().status) { @case ('EN_COURS') {
+<app-score-entry-form
+  [match]="match()"
+  [isSending]="matchStore.isSubmitting()"
+  [failure]="matchStore.submitFailure()"
+  (submitRequested)="submitScore($event)"
+/>
+} @case ('A_VALIDER') {
+<app-submitted-notice [match]="match()" />
+} @case ('TERMINE') {
+<app-match-recap [match]="match()" />
+} } }

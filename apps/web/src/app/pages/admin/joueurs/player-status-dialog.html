@@ -1,0 +1,82 @@
+<app-modal
+  [heading]="isConfirmingForfeit() ? 'Déclarer le forfait ?' : 'Statut de ' + playerName()"
+  (closeRequested)="closed.emit()"
+>
+  @if (isConfirmingForfeit()) {
+  <p class="text">
+    Le forfait de <strong>{{ playerName() }}</strong> est irréversible. Ses matchs à venir et en
+    cours sont attribués à ses adversaires.
+  </p>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      class="button button-secondary"
+      data-autofocus
+      [disabled]="isSubmitting()"
+      (click)="cancelForfeit()"
+    >
+      Annuler
+    </button>
+    <button
+      type="button"
+      class="button button-danger"
+      [disabled]="isSubmitting()"
+      (click)="applyStatus('FORFAIT')"
+    >
+      @if (isSubmitting()) {
+      <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+      }
+      <span>Déclarer le forfait</span>
+    </button>
+  </div>
+  } @else {
+  <ul class="status-choices">
+    @for (choice of statusChoices(); track choice.status) {
+    <li>
+      <button
+        type="button"
+        class="status-choice"
+        [attr.aria-pressed]="choice.isCurrent"
+        [disabled]="choice.isCurrent || isSubmitting()"
+        (click)="applyStatus(choice.status)"
+      >
+        <app-status-badge
+          [label]="choice.presentation.label"
+          [tone]="choice.presentation.tone"
+          [icon]="choice.presentation.icon"
+        />
+        <span class="status-choice-description">{{ choice.presentation.description }}</span>
+        @if (choice.isCurrent) {
+        <span class="status-choice-current">Statut actuel</span>
+        }
+      </button>
+    </li>
+    }
+    <li>
+      <button
+        type="button"
+        class="status-choice forfeit"
+        [disabled]="isSubmitting()"
+        (click)="askForfeitConfirmation()"
+      >
+        <app-status-badge
+          [label]="forfeitPresentation.label"
+          [tone]="forfeitPresentation.tone"
+          [icon]="forfeitPresentation.icon"
+        />
+        <span class="status-choice-description">{{ forfeitPresentation.description }}</span>
+        <span class="status-choice-current">Irréversible</span>
+      </button>
+    </li>
+  </ul>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button type="button" class="button button-secondary" (click)="closed.emit()">Fermer</button>
+  </div>
+  }
+</app-modal>

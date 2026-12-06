@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.status {
+  margin: auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+}

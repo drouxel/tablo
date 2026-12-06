@@ -1,0 +1,82 @@
+<form class="form" novalidate (submit)="submit($event)">
+  <div class="grid" role="group" aria-label="Manches">
+    <span class="head">Manche</span>
+    <span class="head name">{{ player1Name() }}</span>
+    <span class="head name">{{ player2Name() }}</span>
+    @for (row of rows(); track $index) {
+    <span class="set-number">{{ $index + 1 }}</span>
+    <input
+      class="input points"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="row.player1Points"
+      [attr.aria-label]="'Manche ' + ($index + 1) + ', points de ' + player1Name()"
+      [attr.aria-invalid]="isRowInvalid($index) ? 'true' : null"
+      [attr.aria-describedby]="isRowInvalid($index) ? formId + '-row-' + $index : null"
+      (input)="updatePoints($index, 'player1Points', $event)"
+    />
+    <input
+      class="input points"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [value]="row.player2Points"
+      [attr.aria-label]="'Manche ' + ($index + 1) + ', points de ' + player2Name()"
+      [attr.aria-invalid]="isRowInvalid($index) ? 'true' : null"
+      [attr.aria-describedby]="isRowInvalid($index) ? formId + '-row-' + $index : null"
+      (input)="updatePoints($index, 'player2Points', $event)"
+    />
+    @if (rowMessages()[$index]; as message) {
+    <p class="row-message" [id]="formId + '-row-' + $index">{{ message }}</p>
+    } }
+  </div>
+
+  <div class="row-actions">
+    <button
+      type="button"
+      class="button button-secondary button-small"
+      [disabled]="!canAddRow() || isPending()"
+      (click)="addRow()"
+    >
+      Ajouter une manche
+    </button>
+    <button
+      type="button"
+      class="button button-ghost button-small"
+      [disabled]="rows().length <= 1 || isPending()"
+      (click)="removeLastRow()"
+    >
+      Retirer la dernière manche
+    </button>
+  </div>
+
+  @if (winnerLabel(); as winner) {
+  <p class="preview" role="status">
+    <span class="preview-label">Vainqueur</span>
+    <strong>{{ winner }}</strong>
+    <span class="preview-score">{{ state().setsWonLabel }}</span>
+  </p>
+  } @else if (state().formMessage; as message) {
+  <p class="form-hint" [class.is-error]="hasAttemptedSubmit()" role="status">{{ message }}</p>
+  } @for (message of serverMessages().formMessages; track message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+
+  <div class="actions">
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isPending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button type="submit" class="button button-primary" [disabled]="isPending()">
+      @if (isPending()) {
+      <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+      }
+      <span>{{ submitLabel() }}</span>
+    </button>
+  </div>
+</form>

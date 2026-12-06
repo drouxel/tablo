@@ -1,0 +1,49 @@
+@let view = card(); @if (view.tone === 'free') {
+<div class="card" data-tone="free" role="group" [attr.aria-label]="view.ariaLabel">
+  <div class="head">
+    <span class="number" aria-hidden="true">{{ view.label }}</span>
+    <span class="badge">
+      <app-icon [icon]="circleDashedIcon" [size]="12" />
+      {{ view.statusLabel }}
+    </span>
+  </div>
+  <p class="empty">Aucun match</p>
+</div>
+} @else {
+<button
+  type="button"
+  class="card is-clickable"
+  [attr.data-tone]="view.tone"
+  [attr.aria-label]="view.ariaLabel"
+  (click)="open()"
+>
+  <span class="head">
+    <span class="number" aria-hidden="true">{{ view.label }}</span>
+    <span class="badge">
+      @if (view.tone === 'live') {
+      <span class="live-dot" aria-hidden="true"></span>
+      <app-icon [icon]="playIcon" [size]="12" />
+      } @else {
+      <app-icon [icon]="clipboardCheckIcon" [size]="12" />
+      } {{ view.statusLabel }}
+    </span>
+  </span>
+  <span class="players" aria-hidden="true">
+    <span>{{ view.player1Name }}</span>
+    <span>{{ view.player2Name }}</span>
+  </span>
+  @if (view.scoreLabel; as score) {
+  <span class="score-line" aria-hidden="true">
+    <span class="score">{{ score }}</span>
+    <span class="sets">{{ view.setsLabel }}</span>
+  </span>
+  }
+  <span class="timing" aria-hidden="true">
+    @if (view.calledAtLabel) {
+    <span class="mono">{{ view.calledAtLabel }}</span>
+    } @if (view.elapsedLabel) {
+    <span>{{ view.tone === 'review' ? 'envoyé il y a' : 'depuis' }} {{ view.elapsedLabel }}</span>
+    }
+  </span>
+</button>
+}

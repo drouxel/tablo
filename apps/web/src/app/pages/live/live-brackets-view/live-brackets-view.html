@@ -1,0 +1,33 @@
+<ul class="brackets">
+  @for (card of cards(); track card.bracket.id) {
+  <li class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="bracket-name">{{ card.bracket.name }}</h2>
+        <p class="format">{{ card.formatLabel }}</p>
+      </div>
+      <app-live-chip
+        [label]="card.status.label"
+        [tone]="card.status.tone"
+        [icon]="card.status.icon"
+      />
+    </div>
+    <p class="progress-label">
+      <span>Matchs joués</span>
+      <span class="progress-count"
+        >{{ card.bracket.playedMatchCount }} / {{ card.bracket.totalMatchCount }}</span
+      >
+    </p>
+    <div
+      class="progress"
+      role="progressbar"
+      [attr.aria-label]="'Avancement de ' + card.bracket.name"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="card.bracket.totalMatchCount"
+      [attr.aria-valuenow]="card.bracket.playedMatchCount"
+    >
+      <div class="progress-bar" [style.width.%]="card.progressPercent"></div>
+    </div>
+  </li>
+  }
+</ul>

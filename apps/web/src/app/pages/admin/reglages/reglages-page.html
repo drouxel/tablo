@@ -1,0 +1,81 @@
+<div class="page">
+  <app-page-header heading="Réglages" subtitle="Configuration du tournoi et QR codes des tables" />
+
+  @switch (store.status()) { @case ('ready') {
+  <section class="card panel" aria-labelledby="recap-title">
+    <h2 class="panel-title" id="recap-title">Configuration</h2>
+    <dl class="recap">
+      @for (item of recap(); track item.label) {
+      <div class="recap-row">
+        <dt class="recap-label">{{ item.label }}</dt>
+        <dd class="recap-value">{{ item.value }}</dd>
+      </div>
+      }
+    </dl>
+  </section>
+
+  <section class="card panel" aria-labelledby="qr-title">
+    <div>
+      <h2 class="panel-title" id="qr-title">QR codes des tables</h2>
+      <p class="panel-description">
+        Chaque QR code ouvre la page de sa table. Vérifiez l'URL de base avant d'imprimer, surtout
+        après un changement de réseau Wi-Fi.
+      </p>
+    </div>
+
+    <form class="base-url-form" novalidate (submit)="saveBaseUrl($event)">
+      <app-form-field
+        [fieldId]="baseUrlFieldId"
+        label="URL de base des QR codes"
+        [hint]="baseUrlHint()"
+        [error]="baseUrlErrorMessage()"
+      >
+        <input
+          class="input"
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          [id]="baseUrlFieldId"
+          [value]="baseUrlInput()"
+          [attr.aria-invalid]="ariaInvalid()"
+          [attr.aria-describedby]="describedBy()"
+          (input)="updateBaseUrl($event)"
+        />
+      </app-form-field>
+
+      @if (baseUrlSuccessMessage(); as message) {
+      <app-alert tone="success">{{ message }}</app-alert>
+      }
+
+      <div class="actions">
+        <button type="submit" class="button button-secondary" [disabled]="isSaving()">
+          <app-icon [icon]="saveIcon" [size]="18" />
+          <span>Enregistrer l'URL</span>
+        </button>
+        @if (isBaseUrlCustomized()) {
+        <button
+          type="button"
+          class="button button-ghost"
+          [disabled]="isSaving()"
+          (click)="resetBaseUrl()"
+        >
+          <app-icon [icon]="rotateCcwIcon" [size]="18" />
+          <span>Rétablir l'URL par défaut</span>
+        </button>
+        }
+      </div>
+    </form>
+
+    <div class="print">
+      <a class="button button-primary" [routerLink]="['/t', tournamentId(), 'admin', 'qr-codes']">
+        <app-icon [icon]="printerIcon" [size]="18" />
+        <span>Imprimer les QR codes des tables</span>
+      </a>
+    </div>
+  </section>
+  } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement des réglages…</p>
+  } }
+</div>

@@ -1,0 +1,53 @@
+<div class="qr-page">
+  <div class="toolbar">
+    <a class="button button-secondary" [routerLink]="['/t', tournamentId(), 'admin', 'reglages']">
+      <app-icon [icon]="arrowLeftIcon" [size]="18" />
+      <span>Retour aux réglages</span>
+    </a>
+    <p class="toolbar-hint">Format A4, 6 étiquettes par page. Découpez le long des pointillés.</p>
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="pages().length === 0"
+      (click)="print()"
+    >
+      <app-icon [icon]="printerIcon" [size]="18" />
+      <span>Imprimer</span>
+    </button>
+  </div>
+
+  @switch (store.status()) { @case ('error') {
+  <div class="notice">
+    <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  </div>
+  } @case ('ready') {
+  <div class="sheets">
+    @for (labels of pages(); track $index) {
+    <section class="sheet" [attr.aria-label]="'Page ' + ($index + 1)">
+      @for (label of labels; track label.tableNumber) {
+      <article class="label">
+        <p class="tournament-name">{{ store.view()?.name }}</p>
+        <p class="table-title">
+          <span class="table-word">TABLE</span>
+          <span class="table-number">{{ label.tableNumber }}</span>
+        </p>
+        <svg
+          class="qr"
+          role="img"
+          shape-rendering="crispEdges"
+          [attr.aria-label]="'QR code de la table ' + label.tableNumber"
+          [attr.viewBox]="'0 0 ' + label.qr.viewBoxSize + ' ' + label.qr.viewBoxSize"
+        >
+          <rect class="qr-background" width="100%" height="100%" />
+          <path class="qr-modules" [attr.d]="label.qr.pathData" />
+        </svg>
+        <p class="url">{{ label.accessUrl }}</p>
+      </article>
+      }
+    </section>
+    }
+  </div>
+  } @default {
+  <p class="notice" role="status">Préparation des étiquettes…</p>
+  } }
+</div>

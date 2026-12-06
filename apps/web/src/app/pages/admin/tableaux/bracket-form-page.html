@@ -1,0 +1,227 @@
+<div class="page">
+  <app-page-header
+    [heading]="isEditing() ? 'Modifier le tableau' : 'Créer un tableau'"
+    subtitle="Le format et les règles se modifient tant que le tableau est en brouillon."
+  >
+    <a
+      class="button button-secondary"
+      [routerLink]="
+        isEditing()
+          ? ['/t', tournamentId(), 'admin', 'tableaux', bracketId()]
+          : ['/t', tournamentId(), 'admin', 'tableaux']
+      "
+    >
+      <app-icon [icon]="arrowLeftIcon" [size]="18" />
+      <span>Retour</span>
+    </a>
+  </app-page-header>
+
+  @if (store.status() === 'error' || tournamentStore.status() === 'error') {
+  <app-load-failure [message]="loadFailureMessage()" (retryRequested)="retryFailedStores()" />
+  } @else if (!isReady()) {
+  <p class="status" role="status">Chargement du tableau…</p>
+  } @else if (isEditing() && editedBracket() === null) {
+  <app-alert>Ce tableau n'existe plus. Retournez à la liste des tableaux.</app-alert>
+  } @else if (editedBracket()?.status === 'ACTIF') {
+  <app-alert tone="warning">
+    Ce tableau est démarré : sa configuration ne peut plus être modifiée.
+  </app-alert>
+  } @else {
+  <form class="card form" novalidate (submit)="submit($event)">
+    <section class="section" aria-labelledby="section-general">
+      <h2 class="section-title" id="section-general">Général</h2>
+      <app-form-field
+        fieldId="bracket-name"
+        label="Nom du tableau"
+        [error]="errorMessages().name ?? null"
+      >
+        <input
+          class="input"
+          id="bracket-name"
+          type="text"
+          autocomplete="off"
+          [value]="values().name"
+          [attr.aria-invalid]="ariaInvalid('name')"
+          [attr.aria-describedby]="describedBy('name')"
+          (input)="updateTextField('name', $event)"
+        />
+      </app-form-field>
+      @if (isExclusiveGroupEnabled()) {
+      <app-form-field
+        fieldId="bracket-exclusiveGroup"
+        label="Groupe d'incompatibilité"
+        [hint]="hintOf('exclusiveGroup')"
+        [error]="errorMessages().exclusiveGroup ?? null"
+      >
+        <input
+          class="input"
+          id="bracket-exclusiveGroup"
+          type="text"
+          autocomplete="off"
+          [value]="values().exclusiveGroup"
+          [attr.aria-invalid]="ariaInvalid('exclusiveGroup')"
+          [attr.aria-describedby]="describedBy('exclusiveGroup')"
+          (input)="updateTextField('exclusiveGroup', $event)"
+        />
+      </app-form-field>
+      }
+      <fieldset class="choices" [attr.aria-invalid]="ariaInvalid('format')">
+        <legend class="legend">Format</legend>
+        @for (option of formatOptions; track option.value) {
+        <label class="choice" [class.is-selected]="values().format === option.value">
+          <input
+            type="radio"
+            name="format"
+            [value]="option.value"
+            [checked]="values().format === option.value"
+            (change)="selectFormat(option.value)"
+          />
+          <span class="choice-text">
+            <span class="choice-label">{{ option.label }}</span>
+            <span class="choice-description">{{ option.description }}</span>
+          </span>
+        </label>
+        } @if (errorMessages().format; as message) {
+        <p class="field-error" id="bracket-format-error">{{ message }}</p>
+        }
+      </fieldset>
+    </section>
+
+    <section class="section" aria-labelledby="section-rules">
+      <h2 class="section-title" id="section-rules">Règles des matchs</h2>
+      <div class="row">
+        <app-form-field
+          fieldId="bracket-setsToWin"
+          label="Manches gagnantes"
+          [error]="errorMessages().setsToWin ?? null"
+        >
+          <select
+            class="input"
+            id="bracket-setsToWin"
+            [attr.aria-invalid]="ariaInvalid('setsToWin')"
+            [attr.aria-describedby]="describedBy('setsToWin')"
+            (change)="updateTextField('setsToWin', $event)"
+          >
+            @for (option of setsToWinOptions; track option) {
+            <option [value]="option" [selected]="values().setsToWin === '' + option">
+              {{ option }}
+            </option>
+            }
+          </select>
+        </app-form-field>
+        <app-form-field
+          fieldId="bracket-pointsPerSet"
+          label="Points par manche"
+          [error]="errorMessages().pointsPerSet ?? null"
+        >
+          <select
+            class="input"
+            id="bracket-pointsPerSet"
+            [attr.aria-invalid]="ariaInvalid('pointsPerSet')"
+            [attr.aria-describedby]="describedBy('pointsPerSet')"
+            (change)="updateTextField('pointsPerSet', $event)"
+          >
+            @for (option of pointsPerSetOptions; track option) {
+            <option [value]="option" [selected]="values().pointsPerSet === '' + option">
+              {{ option }}
+            </option>
+            }
+          </select>
+        </app-form-field>
+      </div>
+      <p class="preview">{{ rulesPreview() }}</p>
+    </section>
+
+    @if (hasPoolSettings()) {
+    <section class="section" aria-labelledby="section-pools">
+      <h2 class="section-title" id="section-pools">Phase de poules</h2>
+      <div class="row">
+        <app-form-field
+          fieldId="bracket-poolSize"
+          label="Taille des poules"
+          [error]="errorMessages().poolSize ?? null"
+        >
+          <select
+            class="input"
+            id="bracket-poolSize"
+            [attr.aria-invalid]="ariaInvalid('poolSize')"
+            [attr.aria-describedby]="describedBy('poolSize')"
+            (change)="updateTextField('poolSize', $event)"
+          >
+            @for (option of poolSizeOptions; track option) {
+            <option [value]="option" [selected]="values().poolSize === '' + option">
+              {{ option }} joueurs
+            </option>
+            }
+          </select>
+        </app-form-field>
+        <app-form-field
+          fieldId="bracket-qualifiersPerPool"
+          label="Qualifiés par poule"
+          [hint]="hintOf('qualifiersPerPool')"
+          [error]="errorMessages().qualifiersPerPool ?? null"
+        >
+          <select
+            class="input"
+            id="bracket-qualifiersPerPool"
+            [attr.aria-invalid]="ariaInvalid('qualifiersPerPool')"
+            [attr.aria-describedby]="describedBy('qualifiersPerPool')"
+            (change)="updateTextField('qualifiersPerPool', $event)"
+          >
+            @for (option of qualifierOptions(); track option) {
+            <option [value]="option" [selected]="values().qualifiersPerPool === '' + option">
+              {{ option }}
+            </option>
+            }
+          </select>
+        </app-form-field>
+      </div>
+      <div class="checks">
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="values().hasConsolation"
+            (change)="toggleCheckbox('hasConsolation', $event)"
+          />
+          <span>Consolante</span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="values().hasMainFullRanking"
+            (change)="toggleCheckbox('hasMainFullRanking', $event)"
+          />
+          <span>Tableau intégral du principal</span>
+        </label>
+        <label class="check" [class.is-disabled]="!values().hasConsolation">
+          <input
+            id="bracket-hasConsolationFullRanking"
+            type="checkbox"
+            [checked]="values().hasConsolationFullRanking"
+            [disabled]="!values().hasConsolation"
+            [attr.aria-invalid]="ariaInvalid('hasConsolationFullRanking')"
+            (change)="toggleCheckbox('hasConsolationFullRanking', $event)"
+          />
+          <span>Tableau intégral de la consolante</span>
+        </label>
+        @if (errorMessages().hasConsolationFullRanking; as message) {
+        <p class="field-error">{{ message }}</p>
+        }
+      </div>
+    </section>
+    } @if (registeredPlayersNote(); as note) {
+    <app-alert tone="warning">{{ note }}</app-alert>
+    } @if (formMessage(); as message) {
+    <app-alert>{{ message }}</app-alert>
+    }
+    <div class="actions">
+      <button type="submit" class="button button-primary" [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+        <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+        }
+        <span>{{ isEditing() ? 'Enregistrer' : 'Créer le tableau' }}</span>
+      </button>
+    </div>
+  </form>
+  }
+</div>

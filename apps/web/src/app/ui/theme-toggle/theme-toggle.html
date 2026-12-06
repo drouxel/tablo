@@ -1,0 +1,13 @@
+<button
+  type="button"
+  class="theme-toggle"
+  [attr.aria-label]="label()"
+  [title]="label()"
+  (click)="toggleTheme()"
+>
+  @if (isDarkTheme()) {
+  <app-icon [icon]="sunIcon" [size]="24" />
+  } @else {
+  <app-icon [icon]="moonIcon" [size]="24" />
+  }
+</button>

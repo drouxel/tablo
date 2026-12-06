@@ -1,0 +1,67 @@
+<div class="live">
+  <header class="header">
+    <app-brand />
+    <div class="tournament">
+      <p class="tournament-name">{{ tournamentStore.tournament()?.name }}</p>
+      @if (tournamentDate(); as date) {
+      <p class="tournament-date">{{ date }}</p>
+      }
+    </div>
+    <div class="header-actions">
+      @if (updateTime(); as time) {
+      <p class="updated-at">Mis à jour à {{ time }}</p>
+      }
+      <app-connection-status [status]="realtimeConnection.connectionStatus()" />
+      <button
+        type="button"
+        class="button button-secondary carousel-toggle"
+        [attr.aria-pressed]="carousel.isActive()"
+        (click)="carousel.toggle()"
+      >
+        <app-icon [icon]="carousel.isActive() ? pauseIcon : playIcon" [size]="20" />
+        <span>Carrousel automatique</span>
+      </button>
+      <app-theme-toggle />
+    </div>
+  </header>
+  @if (isConnectionLost()) {
+  <app-alert tone="warning">
+    <span>Connexion perdue. Reconnexion en cours, l'écran se mettra à jour tout seul.</span>
+  </app-alert>
+  }
+  <nav class="tabs" aria-label="Vues de l'écran live">
+    @for (tab of tabs; track tab.view) {
+    <button
+      type="button"
+      class="tab"
+      [attr.aria-current]="currentView() === tab.view ? 'page' : null"
+      (click)="carousel.select(tab.view)"
+    >
+      <app-icon [icon]="tab.icon" [size]="24" />
+      <span>{{ tab.label }}</span>
+    </button>
+    }
+  </nav>
+  <main class="main">
+    @if (isLoaded()) { @if (liveStore.view(); as view) { @switch (currentView()) { @case ('pools') {
+    @if (view.pools.length > 0) {
+    <app-live-pools-view [pools]="visiblePools()" [pageLabel]="poolPageLabel()" />
+    } @else {
+    <p class="empty">Aucune poule en cours.</p>
+    } } @case ('brackets') { @if (view.brackets.length > 0) {
+    <app-live-brackets-view [brackets]="view.brackets" />
+    } @else {
+    <p class="empty">Aucun tableau pour le moment.</p>
+    } } @default {
+    <app-live-tables-view
+      [tables]="view.tables"
+      [serverClockOffsetMilliseconds]="liveStore.serverClockOffsetMilliseconds()"
+    />
+    } } } } @else if (isFailed()) {
+    <app-load-failure [message]="liveStore.failureMessage()" (retryRequested)="retry()" />
+    } @else {
+    <p class="empty" role="status">Chargement de l'écran live…</p>
+    }
+  </main>
+  <p class="visually-hidden" aria-live="polite">{{ liveStore.announcement() }}</p>
+</div>

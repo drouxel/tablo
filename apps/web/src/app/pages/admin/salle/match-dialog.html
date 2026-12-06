@@ -1,0 +1,259 @@
+<app-modal [heading]="heading()" (closeRequested)="closed.emit()">
+  @let current = match(); @switch (mode()) { @case ('view') {
+  <div class="summary">
+    <div class="summary-head">
+      <app-status-badge
+        [label]="statusPresentation().label"
+        [tone]="statusPresentation().tone"
+        [icon]="statusPresentation().icon"
+      />
+      <span class="origin">
+        {{ current.bracketName }}@if (current.poolName) { · Poule {{ current.poolName }} }
+      </span>
+    </div>
+    <div class="players">
+      <p class="player" [class.is-winner]="current.winnerId === current.player1.id">
+        {{ current.player1.displayName }}
+      </p>
+      <p class="versus" aria-hidden="true">–</p>
+      <p class="player" [class.is-winner]="current.winnerId === current.player2.id">
+        {{ current.player2.displayName }}
+      </p>
+    </div>
+    @if (sets().length > 0) {
+    <p class="result">
+      <span class="score">{{ scoreLabel() }}</span>
+      <span class="sets">{{ setsLabel() }}</span>
+    </p>
+    } @if (isForfeit()) {
+    <p class="note">Match gagné par forfait. Un forfait ne se corrige pas.</p>
+    } @if (winnerName(); as winner) {
+    <p class="winner">Vainqueur : {{ winner }}</p>
+    }
+  </div>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    @if (has('validate')) {
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="isPending()"
+      (click)="validate()"
+    >
+      @if (isPending()) {
+      <app-icon [icon]="icons.loader" [size]="18" class="spinner" />
+      } @else {
+      <app-icon [icon]="icons.check" [size]="18" />
+      }
+      <span>Valider le match</span>
+    </button>
+    } @if (has('enter-score')) {
+    <button type="button" class="button button-primary" (click)="show('enter-score')">
+      <app-icon [icon]="icons.squarePen" [size]="18" />
+      <span>Saisir le score</span>
+    </button>
+    } @if (has('correct-result')) {
+    <button type="button" class="button button-primary" (click)="show('correct-result')">
+      <app-icon [icon]="icons.squarePen" [size]="18" />
+      <span>Corriger le score</span>
+    </button>
+    }
+    <div class="secondary-actions">
+      @if (has('correct-and-validate')) {
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isPending()"
+        (click)="show('correct-and-validate')"
+      >
+        <app-icon [icon]="icons.squarePen" [size]="18" />
+        <span>Corriger et valider</span>
+      </button>
+      } @if (has('reject')) {
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isPending()"
+        (click)="show('reject')"
+      >
+        <app-icon [icon]="icons.undo" [size]="18" />
+        <span>Rejeter le score</span>
+      </button>
+      } @if (has('move')) {
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isPending()"
+        (click)="show('move')"
+      >
+        <app-icon [icon]="icons.arrowRightLeft" [size]="18" />
+        <span>Déplacer vers…</span>
+      </button>
+      } @if (has('unassign')) {
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isPending()"
+        (click)="unassign()"
+      >
+        <app-icon [icon]="icons.undo" [size]="18" />
+        <span>Annuler l'appel</span>
+      </button>
+      } @if (has('print-sheet')) {
+      <a
+        class="button button-secondary"
+        [routerLink]="['/t', tournamentId(), 'admin', 'feuilles-de-match']"
+        [queryParams]="sheetQueryParams()"
+      >
+        <app-icon [icon]="icons.printer" [size]="18" />
+        <span>Imprimer la feuille</span>
+      </a>
+      } @if (has('forfeit')) {
+      <button
+        type="button"
+        class="button button-ghost forfeit"
+        [disabled]="isPending()"
+        (click)="show('forfeit')"
+      >
+        <app-icon [icon]="icons.ban" [size]="18" />
+        <span>Déclarer un forfait</span>
+      </button>
+      }
+    </div>
+  </div>
+  } @case ('enter-score') {
+  <p class="intro">
+    Saisissez les manches de la feuille de match pour {{ current.player1.displayName }} et {{
+    current.player2.displayName }}. Le match est validé à l'envoi.
+  </p>
+  <app-set-score-form
+    [rules]="rules()"
+    [player1Name]="current.player1.displayName"
+    [player2Name]="current.player2.displayName"
+    [serverViolations]="serverViolations()"
+    [isPending]="isPending()"
+    submitLabel="Valider le match"
+    (submitted)="submitScore($event)"
+    (cancelled)="show('view')"
+  />
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  } } @case ('correct-and-validate') {
+  <p class="intro">Corrigez le score envoyé par la table. Le match est validé à l'envoi.</p>
+  <app-set-score-form
+    [rules]="rules()"
+    [player1Name]="current.player1.displayName"
+    [player2Name]="current.player2.displayName"
+    [initialSets]="sets()"
+    [serverViolations]="serverViolations()"
+    [isPending]="isPending()"
+    submitLabel="Corriger et valider"
+    (submitted)="submitScore($event)"
+    (cancelled)="show('view')"
+  />
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  } } @case ('correct-result') {
+  <p class="intro">
+    Le nouveau score remplace celui de {{ current.player1.displayName }} – {{
+    current.player2.displayName }}. Le classement de la poule est recalculé.
+  </p>
+  <app-set-score-form
+    [rules]="rules()"
+    [player1Name]="current.player1.displayName"
+    [player2Name]="current.player2.displayName"
+    [initialSets]="sets()"
+    [serverViolations]="serverViolations()"
+    [isPending]="isPending()"
+    submitLabel="Enregistrer la correction"
+    (submitted)="submitScore($event)"
+    (cancelled)="show('view')"
+  />
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  } } @case ('move') { @if (otherFreeTables().length === 0) {
+  <p class="intro">Aucune autre table libre pour le moment.</p>
+  } @else {
+  <div class="field">
+    <label class="label" for="move-table">Nouvelle table</label>
+    <select class="input" id="move-table" [value]="chosenTable()" (change)="chooseTable($event)">
+      @for (tableNumber of otherFreeTables(); track tableNumber) {
+      <option [value]="tableNumber" [selected]="tableNumber === chosenTable()">
+        {{ formatTableLabel(tableNumber) }}
+      </option>
+      }
+    </select>
+  </div>
+  } @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions-row">
+    <button type="button" class="button button-secondary" (click)="show('view')">Annuler</button>
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="isPending() || chosenTable() === null"
+      (click)="move()"
+    >
+      <span>Déplacer</span>
+    </button>
+  </div>
+  } @case ('forfeit') {
+  <fieldset class="choices">
+    <legend class="legend">Quel joueur déclare forfait ?</legend>
+    @for (player of [current.player1, current.player2]; track player.id) {
+    <label class="choice" [class.is-selected]="selectedForfeitPlayerId() === player.id">
+      <input
+        type="radio"
+        name="forfeit-player"
+        [value]="player.id"
+        [checked]="selectedForfeitPlayerId() === player.id"
+        (change)="selectedForfeitPlayerId.set(player.id)"
+      />
+      <span class="choice-text">
+        <span class="choice-label">{{ player.displayName }}</span>
+      </span>
+    </label>
+    }
+  </fieldset>
+  <p class="intro">
+    Le forfait est irréversible. L'adversaire gagne le match et la table est libérée.
+  </p>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions-row">
+    <button type="button" class="button button-secondary" (click)="show('view')">Annuler</button>
+    <button
+      type="button"
+      class="button button-danger"
+      [disabled]="isPending() || selectedForfeitPlayerId() === null"
+      (click)="forfeit()"
+    >
+      @if (isPending()) {
+      <app-icon [icon]="icons.loader" [size]="18" class="spinner" />
+      }
+      <span>Déclarer le forfait</span>
+    </button>
+  </div>
+  } @case ('reject') {
+  <p class="intro">
+    Le score envoyé est effacé. Le match repasse en cours sur {{ tableLabel() }} et la table peut
+    saisir un nouveau score.
+  </p>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions-row">
+    <button type="button" class="button button-secondary" (click)="show('view')">Annuler</button>
+    <button type="button" class="button button-danger" [disabled]="isPending()" (click)="reject()">
+      @if (isPending()) {
+      <app-icon [icon]="icons.loader" [size]="18" class="spinner" />
+      }
+      <span>Rejeter le score</span>
+    </button>
+  </div>
+  } }
+</app-modal>

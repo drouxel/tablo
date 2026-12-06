@@ -1,0 +1,84 @@
+<section class="panel" aria-labelledby="queue-title">
+  <header class="head">
+    <h2 class="title" id="queue-title">File d'appel</h2>
+    <span class="count">{{ countLabel() }}</span>
+  </header>
+
+  <div class="controls">
+    <select
+      class="input bracket-select"
+      aria-label="Filtrer par tableau"
+      [value]="selectedBracketValue()"
+      (change)="selectBracket($event)"
+    >
+      <option [value]="noBracketValue">Tous les tableaux</option>
+      @for (bracket of brackets(); track bracket.id) {
+      <option [value]="bracket.id" [selected]="bracket.id === view().bracketId">
+        {{ bracket.name }}
+      </option>
+      }
+    </select>
+    <div class="sort" role="group" aria-label="Tri de la file">
+      @for (choice of sortChoices; track choice.mode) {
+      <button
+        type="button"
+        class="sort-choice"
+        [attr.aria-pressed]="view().sortMode === choice.mode"
+        (click)="selectSort(choice.mode)"
+      >
+        {{ choice.label }}
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (!hasFreeTable() && rows().length > 0) {
+  <p class="note">Aucune table libre : libérez une table pour affecter un match.</p>
+  }
+
+  <ol class="rows" cdkDropList cdkDropListSortingDisabled [cdkDropListEnterPredicate]="refuseEntry">
+    @for (row of rows(); track row.entry.matchId) {
+    <li
+      class="row"
+      cdkDrag
+      [cdkDragData]="row.entry.matchId"
+      [cdkDragDisabled]="isAssignDisabled(row)"
+      [class.is-locked]="row.isLocked"
+      [attr.data-match-id]="row.entry.matchId"
+    >
+      <span class="handle" cdkDragHandle aria-hidden="true">
+        <app-icon [icon]="gripVerticalIcon" [size]="16" />
+      </span>
+      <span class="rank">{{ row.rank }}</span>
+      <div class="body">
+        <p class="names">{{ row.title }}</p>
+        <p class="origin">{{ row.origin }}</p>
+      </div>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="isAssignDisabled(row)"
+        [attr.aria-label]="'Affecter ' + row.title + ' à une table'"
+        (click)="assignRequested.emit(row.entry.matchId)"
+      >
+        Affecter
+      </button>
+      <div class="details">
+        <ul class="rest">
+          @for (line of row.restLines; track line.playerName + $index) {
+          <li>{{ line.playerName }} : {{ line.text }}</li>
+          }
+        </ul>
+        @for (label of row.busyLabels; track label) {
+        <p class="busy">
+          <app-icon [icon]="circleAlertIcon" [size]="14" />
+          <span>{{ label }}</span>
+        </p>
+        }
+      </div>
+    </li>
+    } @empty {
+    <li class="empty">Aucun match prêt à appeler.</li>
+    }
+  </ol>
+</section>

@@ -1,0 +1,9 @@
+<section class="recap" aria-labelledby="recap-title">
+  <h2 id="recap-title" class="winner">{{ winner().displayName }} gagne</h2>
+  @if (match().sets) {
+  <p class="score" aria-label="Score en manches">{{ scoreText() }}</p>
+  <app-set-scores-table [match]="match()" />
+  } @else {
+  <p class="forfeit">Victoire par forfait de {{ loser().displayName }}.</p>
+  }
+</section>

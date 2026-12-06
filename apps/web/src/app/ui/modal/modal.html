@@ -1,0 +1,22 @@
+<div class="backdrop" (mousedown)="closeOnBackdrop($event)">
+  <div
+    class="dialog card"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [attr.aria-labelledby]="headingId"
+  >
+    <header class="header">
+      <h2 class="title" [id]="headingId">{{ heading() }}</h2>
+      <button
+        type="button"
+        class="button button-ghost button-icon"
+        aria-label="Fermer"
+        (click)="closeRequested.emit()"
+      >
+        <app-icon [icon]="xIcon" [size]="20" />
+      </button>
+    </header>
+    <div class="body"><ng-content /></div>
+  </div>
+</div>

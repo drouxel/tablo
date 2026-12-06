@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  padding: var(--space-4) var(--space-4) calc(var(--space-8) + var(--space-4));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.tournament {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.tournament-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.tournament-date,
+.updated-at {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.updated-at {
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--space-8);
+  padding: var(--space-2);
+  border: 0;
+  border-top: 3px solid transparent;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-current='page'] {
+  border-top-color: var(--color-table);
+  background: var(--color-table-soft);
+  color: var(--color-ink);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main > * {
+  animation: view-enter var(--duration-sheet) ease-out;
+}
+
+.empty {
+  margin-top: var(--space-7);
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > * {
+    animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .live {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .tabs {
+    position: static;
+    display: flex;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .tab {
+    flex-direction: row;
+    min-height: var(--space-7);
+    padding: 0 var(--space-5);
+    border: 2px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    font-size: var(--text-md);
+  }
+
+  .tab[aria-current='page'] {
+    border-color: var(--color-table);
+  }
+}
+
+@media (min-width: 1280px) {
+  .tournament-name {
+    font-size: var(--text-xl);
+  }
+
+  .tournament-date,
+  .updated-at {
+    font-size: var(--text-md);
+  }
+
+  .tab {
+    font-size: var(--text-lg);
+  }
+}

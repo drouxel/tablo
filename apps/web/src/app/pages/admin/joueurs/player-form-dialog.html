@@ -1,0 +1,71 @@
+<app-modal
+  [heading]="isEditing() ? 'Modifier le joueur' : 'Ajouter un joueur'"
+  (closeRequested)="closed.emit()"
+>
+  <form class="form" novalidate (submit)="submit($event)">
+    <div class="row">
+      <app-form-field
+        fieldId="player-form-firstName"
+        label="Prénom"
+        [error]="errorMessages().firstName ?? null"
+      >
+        <input
+          class="input"
+          id="player-form-firstName"
+          type="text"
+          autocomplete="off"
+          [value]="values().firstName"
+          [attr.aria-invalid]="ariaInvalid('firstName')"
+          [attr.aria-describedby]="describedBy('firstName')"
+          (input)="updateField('firstName', $event)"
+        />
+      </app-form-field>
+      <app-form-field
+        fieldId="player-form-lastName"
+        label="Nom"
+        [error]="errorMessages().lastName ?? null"
+      >
+        <input
+          class="input"
+          id="player-form-lastName"
+          type="text"
+          autocomplete="off"
+          [value]="values().lastName"
+          [attr.aria-invalid]="ariaInvalid('lastName')"
+          [attr.aria-describedby]="describedBy('lastName')"
+          (input)="updateField('lastName', $event)"
+        />
+      </app-form-field>
+    </div>
+    <app-form-field
+      fieldId="player-form-rating"
+      label="Niveau"
+      [hint]="ratingHint"
+      [error]="errorMessages().rating ?? null"
+    >
+      <input
+        class="input narrow rating"
+        id="player-form-rating"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="values().rating"
+        [attr.aria-invalid]="ariaInvalid('rating')"
+        [attr.aria-describedby]="describedBy('rating')"
+        (input)="updateField('rating', $event)"
+      />
+    </app-form-field>
+    @if (formMessage(); as message) {
+    <app-alert>{{ message }}</app-alert>
+    }
+    <div class="actions">
+      <button type="button" class="button button-secondary" (click)="closed.emit()">Annuler</button>
+      <button type="submit" class="button button-primary" [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+        <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+        }
+        <span>{{ isEditing() ? 'Enregistrer' : 'Ajouter' }}</span>
+      </button>
+    </div>
+  </form>
+</app-modal>

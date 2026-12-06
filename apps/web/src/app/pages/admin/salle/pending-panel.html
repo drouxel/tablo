@@ -1,0 +1,72 @@
+<section class="panel" aria-labelledby="pending-title">
+  <header class="head">
+    <h2 class="title" id="pending-title">À valider</h2>
+    <button
+      type="button"
+      class="button button-ghost button-small"
+      [attr.aria-pressed]="isSoundEnabled()"
+      (click)="soundToggled.emit()"
+    >
+      <app-icon [icon]="isSoundEnabled() ? volume2Icon : volumeXIcon" [size]="16" />
+      <span>Son {{ isSoundEnabled() ? 'activé' : 'coupé' }}</span>
+    </button>
+  </header>
+
+  <ul class="items">
+    @for (item of items(); track item.matchId) {
+    <li class="item" [class.is-new]="item.isNew" [attr.data-match-id]="item.matchId">
+      <div class="item-head">
+        <span class="table">{{ item.tableLabel }}</span>
+        <span class="origin">{{ item.origin }}</span>
+        @if (item.submittedAtLabel) {
+        <span class="time">{{ item.submittedAtLabel }}</span>
+        }
+      </div>
+      <p class="players">{{ item.players }}</p>
+      <div class="result">
+        <span class="score">{{ item.scoreLabel }}</span>
+        <div class="result-detail">
+          <span class="sets">{{ item.setsLabel }}</span>
+          @if (item.winnerName) {
+          <span class="winner">Vainqueur : {{ item.winnerName }}</span>
+          }
+        </div>
+      </div>
+      <div class="actions">
+        <button
+          type="button"
+          class="button button-small validate"
+          [disabled]="isBusy()"
+          [attr.aria-label]="'Valider le match ' + item.players"
+          (click)="validateRequested.emit(item.matchId)"
+        >
+          <app-icon [icon]="checkIcon" [size]="16" />
+          <span>Valider</span>
+        </button>
+        <button
+          type="button"
+          class="button button-secondary button-small"
+          [disabled]="isBusy()"
+          [attr.aria-label]="'Corriger le score de ' + item.players"
+          (click)="correctRequested.emit(item.matchId)"
+        >
+          <app-icon [icon]="pencilIcon" [size]="16" />
+          <span>Corriger</span>
+        </button>
+        <button
+          type="button"
+          class="button button-ghost button-small"
+          [disabled]="isBusy()"
+          [attr.aria-label]="'Rejeter le score de ' + item.players"
+          (click)="rejectRequested.emit(item.matchId)"
+        >
+          <app-icon [icon]="xIcon" [size]="16" />
+          <span>Rejeter</span>
+        </button>
+      </div>
+    </li>
+    } @empty {
+    <li class="empty">Aucun score à valider.</li>
+    }
+  </ul>
+</section>

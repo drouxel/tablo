@@ -1,0 +1,27 @@
+<header class="header">
+  <div class="top">
+    @if (tableLabel(); as label) {
+    <h1 class="title table-label">
+      <span aria-hidden="true">{{ label }}</span>
+      <span class="visually-hidden">Table {{ match().tableNumber }}</span>
+    </h1>
+    } @else {
+    <h1 class="title bracket-title">{{ match().bracketName }}</h1>
+    }
+    <p class="pill" [attr.data-tone]="status().tone">
+      <span class="pill-icon"><app-icon [icon]="status().icon" [size]="16" /></span>
+      <span>{{ status().label }}</span>
+    </p>
+  </div>
+  @if (context(); as contextText) {
+  <p class="context">{{ contextText }}</p>
+  }
+  <p class="format">{{ format() }}</p>
+  @if (showPlayers()) {
+  <p class="players">
+    <span class="player">{{ match().player1.displayName }}</span>
+    <span class="versus">contre</span>
+    <span class="player">{{ match().player2.displayName }}</span>
+  </p>
+  }
+</header>

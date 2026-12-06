@@ -1,0 +1,61 @@
+@if (pageLabel(); as label) {
+<p class="page-label">{{ label }}</p>
+}
+<div class="pools">
+  @for (card of cards(); track card.poolId) {
+  <section class="card" [attr.aria-labelledby]="'pool-' + card.poolId">
+    <header class="card-header">
+      <div>
+        <h2 class="pool-name" [id]="'pool-' + card.poolId">{{ card.name }}</h2>
+        <p class="bracket-name">{{ card.bracketName }}</p>
+      </div>
+      @if (card.isComplete) {
+      <app-live-chip label="Terminée" tone="success" [icon]="checkIcon" />
+      } @else {
+      <app-live-chip label="Provisoire" tone="neutral" [icon]="clockIcon" />
+      }
+    </header>
+    <table class="standings">
+      <caption class="visually-hidden">
+        Classement de {{ card.name }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Rang</th>
+          <th scope="col">Joueur</th>
+          <th scope="col" class="number">Pts</th>
+          <th scope="col" class="number">V–D</th>
+          <th scope="col" class="number">Manches +/−</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (standing of card.standings; track standing.playerId) {
+        <tr>
+          <td class="rank">{{ standing.rank }}</td>
+          <td class="player">
+            <span>{{ standing.displayName }}</span>
+            @if (standing.isTieUnresolved) {
+            <app-live-chip label="Égalité" tone="warning" [icon]="equalIcon" />
+            }
+          </td>
+          <td class="number">{{ standing.matchPoints }}</td>
+          <td class="number">{{ standing.record }}</td>
+          <td class="number">{{ standing.setDifference }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <ul class="matches" aria-label="Résultats">
+      @for (match of card.matches; track match.matchId) {
+      <li class="match" [attr.data-state]="match.state">
+        <span class="name name-left" [class.is-winner]="match.isPlayer1Winner"
+          >{{ match.player1Name }}</span
+        >
+        <span class="center">{{ match.centerLabel }}</span>
+        <span class="name" [class.is-winner]="match.isPlayer2Winner">{{ match.player2Name }}</span>
+      </li>
+      }
+    </ul>
+  </section>
+  }
+</div>

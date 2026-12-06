@@ -1,0 +1,8 @@
+<p class="connection-status" [attr.data-tone]="presentation().tone" aria-live="polite">
+  @if (presentation().isLinkLost) {
+  <app-icon [icon]="wifiOffIcon" [size]="20" />
+  } @else {
+  <app-icon [icon]="wifiIcon" [size]="20" />
+  }
+  <span>{{ presentation().label }}</span>
+</p>

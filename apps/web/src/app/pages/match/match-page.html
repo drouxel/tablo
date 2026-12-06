@@ -1,0 +1,12 @@
+<app-public-screen
+  [connectionStatus]="realtimeConnection.connectionStatus()"
+  [announcement]="announcement()"
+>
+  @switch (matchStore.status()) { @case ('ready') { @if (matchStore.match(); as match) {
+  <app-match-panel [match]="match" />
+  } } @case ('error') {
+  <app-load-failure [message]="matchStore.failureMessage()" (retryRequested)="matchStore.retry()" />
+  } @default {
+  <p class="status">Chargement du match…</p>
+  } }
+</app-public-screen>

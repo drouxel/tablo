@@ -1,0 +1,190 @@
+<div class="page">
+  <app-page-header
+    heading="Joueurs"
+    [subtitle]="directory.status() === 'ready' ? subtitle() : null"
+  >
+    <button type="button" class="button button-secondary" (click)="open({ kind: 'import' })">
+      <app-icon [icon]="icons.fileUp" [size]="18" />
+      <span>Importer un CSV</span>
+    </button>
+    <button
+      type="button"
+      class="button button-primary"
+      (click)="open({ kind: 'form', playerId: null })"
+    >
+      <app-icon [icon]="icons.userPlus" [size]="18" />
+      <span>Ajouter un joueur</span>
+    </button>
+  </app-page-header>
+
+  @if (feedback(); as message) {
+  <app-alert class="feedback-alert" [tone]="message.tone">
+    <span class="feedback">
+      <strong>{{ message.headline }}</strong>
+      @for (detail of message.details; track detail) {
+      <span>{{ detail }}</span>
+      }
+    </span>
+    <button
+      type="button"
+      class="button button-ghost button-icon button-small"
+      aria-label="Fermer le message"
+      (click)="dismissFeedback()"
+    >
+      <app-icon [icon]="icons.x" [size]="18" />
+    </button>
+  </app-alert>
+  } @switch (directory.status()) { @case ('ready') { @if (directory.playerCount() === 0) {
+  <section class="card empty" aria-labelledby="empty-title">
+    <h2 class="empty-title" id="empty-title">Aucun joueur</h2>
+    <p class="empty-text">
+      Ajoutez les joueurs un par un ou importez un fichier CSV pour les inscrire à leurs tableaux.
+    </p>
+  </section>
+  } @else {
+  <div class="toolbar">
+    <div class="search">
+      <app-icon class="search-icon" [icon]="icons.search" [size]="18" />
+      <label class="visually-hidden" for="players-search">Rechercher un joueur</label>
+      <input
+        #searchField
+        class="input search-input"
+        id="players-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Rechercher un joueur"
+        [value]="searchText()"
+        (input)="updateSearch($event)"
+      />
+    </div>
+    <label class="visually-hidden" for="players-status">Filtrer par statut</label>
+    <select
+      class="input status-filter"
+      id="players-status"
+      [value]="statusFilter()"
+      (change)="updateStatusFilter($event)"
+    >
+      @for (option of statusFilterOptions; track option.value) {
+      <option [value]="option.value" [selected]="option.value === statusFilter()">
+        {{ option.label }}
+      </option>
+      }
+    </select>
+  </div>
+
+  @if (rows().length === 0) {
+  <p class="no-result" role="status">Aucun joueur ne correspond à cette recherche.</p>
+  } @else {
+  <div class="card table-card">
+    <table class="players">
+      <caption class="visually-hidden">
+        Liste des joueurs
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Joueur</th>
+          <th scope="col" class="number">Niveau</th>
+          <th scope="col">Statut</th>
+          <th scope="col">Tableaux</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+        <tr>
+          <th scope="row" class="name">{{ row.name }}</th>
+          <td class="number" data-label="Niveau">{{ row.rating }}</td>
+          <td data-label="Statut">
+            <app-status-badge
+              [label]="row.status.label"
+              [tone]="row.status.tone"
+              [icon]="row.status.icon"
+            />
+          </td>
+          <td data-label="Tableaux">
+            <ul class="chips">
+              @for (bracketName of row.bracketNames; track bracketName) {
+              <li class="chip">{{ bracketName }}</li>
+              } @empty {
+              <li class="no-bracket">Aucun</li>
+              }
+            </ul>
+          </td>
+          <td class="row-actions">
+            <button
+              type="button"
+              class="button button-ghost button-icon button-small"
+              [attr.aria-label]="'Modifier ' + row.name"
+              [title]="'Modifier ' + row.name"
+              (click)="open({ kind: 'form', playerId: row.id })"
+            >
+              <app-icon [icon]="icons.pencil" [size]="18" />
+            </button>
+            <button
+              type="button"
+              class="button button-ghost button-icon button-small"
+              [attr.aria-label]="'Changer le statut de ' + row.name"
+              [title]="row.canChangeStatus ? 'Changer le statut' : 'Le forfait est définitif'"
+              [disabled]="!row.canChangeStatus"
+              (click)="open({ kind: 'status', playerId: row.id })"
+            >
+              <app-icon [icon]="icons.userCheck" [size]="18" />
+            </button>
+            <button
+              type="button"
+              class="button button-ghost button-icon button-small"
+              [attr.aria-label]="'Gérer les tableaux de ' + row.name"
+              [title]="'Gérer les tableaux'"
+              (click)="open({ kind: 'registrations', playerId: row.id })"
+            >
+              <app-icon [icon]="icons.gitFork" [size]="18" />
+            </button>
+            <button
+              type="button"
+              class="button button-ghost button-icon button-small"
+              [attr.aria-label]="'Supprimer ' + row.name"
+              [title]="'Supprimer'"
+              (click)="open({ kind: 'delete', playerId: row.id })"
+            >
+              <app-icon [icon]="icons.trash" [size]="18" />
+            </button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } } } @case ('error') {
+  <app-load-failure [message]="directory.failureMessage()" (retryRequested)="directory.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement des joueurs…</p>
+  } } @switch (dialog()?.kind) { @case ('form') {
+  <app-player-form-dialog
+    [player]="dialogPlayer()"
+    (saved)="showSavedPlayer()"
+    (closed)="closeDialog()"
+  />
+  } @case ('import') {
+  <app-players-import-dialog (closed)="closeDialog()" />
+  } @case ('registrations') { @if (dialogPlayer(); as player) {
+  <app-player-registrations-dialog [player]="player" (closed)="closeDialog()" />
+  } } @case ('status') { @if (dialogPlayer(); as player) {
+  <app-player-status-dialog
+    [player]="player"
+    (forfeitDeclared)="showForfeitOutcome($event)"
+    (closed)="closeDialog()"
+  />
+  } } @case ('delete') {
+  <app-confirm-dialog
+    [heading]="'Supprimer ' + dialogPlayerName() + ' ?'"
+    confirmLabel="Supprimer"
+    [isDanger]="true"
+    [isPending]="isDeleting()"
+    [errorMessage]="deleteErrorMessage()"
+    (confirmed)="deleteDialogPlayer()"
+    (cancelled)="closeDialog()"
+  >
+    <p>Le joueur est retiré de ses tableaux, dont les poules déjà générées sont supprimées.</p>
+  </app-confirm-dialog>
+  } }
+</div>

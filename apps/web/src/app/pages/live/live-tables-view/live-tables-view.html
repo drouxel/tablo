@@ -1,0 +1,29 @@
+<ul class="tables">
+  @for (card of cards(); track card.number) {
+  <li class="card" [attr.data-state]="card.state" [class.is-recent]="card.isRecent">
+    <div class="card-header">
+      <h2 class="table-label">
+        <span aria-hidden="true">{{ card.label }}</span>
+        <span class="visually-hidden">Table {{ card.number }}</span>
+      </h2>
+      @if (card.isRecent) {
+      <app-live-chip label="Nouveau" tone="live" [icon]="sparklesIcon" />
+      } @else if (card.state === 'playing') {
+      <app-live-chip label="En cours" tone="live" [icon]="playIcon" />
+      }
+    </div>
+    @if (card.match; as match) {
+    <p class="player">{{ match.player1.displayName }}</p>
+    <p class="player">{{ match.player2.displayName }}</p>
+    @if (card.state === 'validating') {
+    <p class="validation">
+      <app-live-chip label="Score en validation" tone="warning" [icon]="clockIcon" />
+    </p>
+    } @else {
+    <p class="origin">{{ card.origin }}</p>
+    } } @else {
+    <p class="free">Libre</p>
+    }
+  </li>
+  }
+</ul>

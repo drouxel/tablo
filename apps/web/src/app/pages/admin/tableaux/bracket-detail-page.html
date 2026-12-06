@@ -1,0 +1,256 @@
+<div class="page">
+  <nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <a [routerLink]="['/t', tournamentId(), 'admin', 'tableaux']">Tableaux</a>
+    @if (bracket(); as current) {
+    <span aria-hidden="true">›</span>
+    <span>{{ current.name }}</span>
+    }
+  </nav>
+
+  @switch (store.status()) { @case ('ready') { @if (bracket(); as current) {
+  <app-page-header [heading]="current.name" [subtitle]="rulesLabel()">
+    @if (isDraft()) {
+    <a
+      class="button button-secondary"
+      [routerLink]="['/t', tournamentId(), 'admin', 'tableaux', current.id, 'modifier']"
+    >
+      <app-icon [icon]="icons.pencil" [size]="18" />
+      <span>Modifier</span>
+    </a>
+    <button type="button" class="button button-secondary" (click)="open('delete')">
+      <app-icon [icon]="icons.trash" [size]="18" />
+      <span>Supprimer</span>
+    </button>
+    }
+  </app-page-header>
+
+  <ul class="facts" aria-label="Caractéristiques du tableau">
+    @if (statusPresentation(); as presentation) {
+    <li>
+      <app-status-badge
+        [label]="presentation.label"
+        [tone]="presentation.tone"
+        [icon]="presentation.icon"
+      />
+    </li>
+    }
+    <li class="chip">{{ formatLabel() }}</li>
+    @if (poolPhaseLabel(); as label) {
+    <li class="chip">{{ label }}</li>
+    } @if (current.exclusiveGroup; as exclusiveGroup) {
+    <li class="chip">Groupe : {{ exclusiveGroup }}</li>
+    }
+  </ul>
+
+  <div class="tabs"><h2 class="tab">Poules</h2></div>
+
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  } @if (successMessage(); as message) {
+  <app-alert tone="success">{{ message }}</app-alert>
+  } @if (!hasPoolSection()) {
+  <section class="card notice">
+    <p>
+      Ce tableau se joue en élimination directe, sans poules. Il sera généré à une étape ultérieure.
+    </p>
+  </section>
+  } @else { @switch (directory.status()) { @case ('ready') {
+  <section class="pool-section" aria-label="Poules">
+    <div class="pool-toolbar">
+      <p class="summary">{{ playerSummary() }}</p>
+      @if (isDraft()) {
+      <div class="pool-actions">
+        @if (hasGeneratedPools()) {
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="isBusy()"
+          (click)="open('regenerate')"
+        >
+          <app-icon [icon]="icons.shuffle" [size]="18" />
+          <span>Régénérer les poules</span>
+        </button>
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="isBusy()"
+          (click)="open('start')"
+        >
+          <app-icon [icon]="icons.play" [size]="18" />
+          <span>Valider les poules</span>
+        </button>
+        } @else {
+        <button
+          type="button"
+          class="button button-primary"
+          [disabled]="isBusy()"
+          (click)="generatePools()"
+        >
+          <app-icon [icon]="icons.shuffle" [size]="18" />
+          <span>Générer les poules</span>
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    @if (!isDraft()) {
+    <app-alert tone="success">
+      Les poules sont validées : le tableau est actif et ne peut plus être modifié.
+    </app-alert>
+    } @else if (isNoPoolsInfoVisible()) {
+    <app-alert tone="warning">{{ noPoolsInfo }}</app-alert>
+    } @else if (!hasGeneratedPools()) {
+    <p class="hint">Aucun joueur inscrit. Inscrivez des joueurs depuis la page Joueurs.</p>
+    } @else {
+    <p class="hint">
+      Glissez un joueur vers une autre poule, ou utilisez « Déplacer vers… ». Les poules ne changent
+      plus après validation.
+    </p>
+    }
+
+    <div class="pools" cdkDropListGroup>
+      @for (pool of poolViews(); track pool.id) {
+      <section class="card pool" [attr.aria-labelledby]="'pool-title-' + pool.id">
+        <header class="pool-head">
+          <h3 class="pool-title" [id]="'pool-title-' + pool.id">{{ pool.title }}</h3>
+          <span class="pool-count"
+            >{{ pool.players.length + (pool.players.length > 1 ? ' joueurs' : ' joueur') }}</span
+          >
+        </header>
+        <ul
+          class="pool-players"
+          cdkDropList
+          cdkDropListSortingDisabled
+          [cdkDropListData]="pool.id"
+          [cdkDropListDisabled]="!isDraft() || isBusy()"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (player of pool.players; track player.id) {
+          <li
+            class="pool-player"
+            cdkDrag
+            [cdkDragData]="player.id"
+            [cdkDragDisabled]="!isDraft() || isBusy()"
+            [attr.data-player-id]="player.id"
+          >
+            @if (isDraft()) {
+            <span class="handle" cdkDragHandle aria-hidden="true">
+              <app-icon [icon]="icons.gripVertical" [size]="18" />
+            </span>
+            }
+            <span class="player-name">{{ player.name }}</span>
+            <span class="player-rating">{{ player.rating }}</span>
+            @if (isDraft() && listTargets(pool).length > 0) {
+            <select
+              class="input move"
+              [attr.aria-label]="'Déplacer ' + player.name + ' vers…'"
+              [disabled]="isBusy()"
+              (change)="moveFromSelect(player, $event)"
+            >
+              <option value="" selected>Déplacer vers…</option>
+              @for (target of listTargets(pool); track target.id) {
+              <option [value]="target.id">{{ target.title }}</option>
+              }
+            </select>
+            }
+          </li>
+          }
+        </ul>
+        <h4 class="matches-title">Matchs</h4>
+        <ol class="matches">
+          @for (match of pool.matches; track match.id) {
+          <li class="match" [attr.data-match-id]="match.id">
+            <span class="match-position">{{ match.position }}</span>
+            <div class="match-body">
+              <span class="match-label">{{ match.label }}</span>
+              @if (!isDraft()) {
+              <span class="match-meta">
+                <app-status-badge
+                  [label]="match.status.label"
+                  [tone]="match.status.tone"
+                  [icon]="match.status.icon"
+                />
+                @if (match.tableLabel) {
+                <span class="match-table">{{ match.tableLabel }}</span>
+                } @if (match.scoreLabel) {
+                <span class="match-score">{{ match.scoreLabel }}</span>
+                } @if (match.canCorrect) {
+                <button
+                  type="button"
+                  class="button button-ghost button-small"
+                  [attr.aria-label]="'Corriger le score de ' + match.label"
+                  (click)="openCorrection(match.id)"
+                >
+                  Corriger
+                </button>
+                }
+              </span>
+              }
+            </div>
+          </li>
+          } @empty {
+          <li class="match-empty">Aucun match</li>
+          }
+        </ol>
+      </section>
+      }
+    </div>
+  </section>
+  } @case ('error') {
+  <app-load-failure [message]="directory.failureMessage()" (retryRequested)="directory.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement des joueurs…</p>
+  } } } } } @case ('not-found') {
+  <app-alert>Ce tableau n'existe plus. Retournez à la liste des tableaux.</app-alert>
+  } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement du tableau…</p>
+  } } @switch (dialog()) { @case ('regenerate') {
+  <app-confirm-dialog
+    heading="Régénérer les poules ?"
+    confirmLabel="Régénérer les poules"
+    [isPending]="isBusy()"
+    (confirmed)="generatePools()"
+    (cancelled)="closeDialog()"
+  >
+    <p>Les poules actuelles et vos ajustements manuels seront perdus.</p>
+  </app-confirm-dialog>
+  } @case ('start') {
+  <app-confirm-dialog
+    heading="Valider les poules ?"
+    confirmLabel="Valider les poules"
+    [isPending]="isBusy()"
+    [errorMessage]="dialogErrorMessage()"
+    (confirmed)="startBracket()"
+    (cancelled)="closeDialog()"
+  >
+    <p>Après la validation, les poules ne peuvent plus être modifiées. Le tableau devient actif.</p>
+  </app-confirm-dialog>
+  } @case ('delete') {
+  <app-confirm-dialog
+    heading="Supprimer ce tableau ?"
+    confirmLabel="Supprimer le tableau"
+    [isDanger]="true"
+    [isPending]="isBusy()"
+    [errorMessage]="dialogErrorMessage()"
+    (confirmed)="deleteBracket()"
+    (cancelled)="closeDialog()"
+  >
+    <p>Les joueurs inscrits sont retirés du tableau. Cette action est irréversible.</p>
+  </app-confirm-dialog>
+  } } @if (correction(); as target) {
+  <app-score-correction-dialog
+    [player1Name]="target.player1Name"
+    [player2Name]="target.player2Name"
+    [rules]="target.rules"
+    [sets]="target.sets"
+    [serverViolations]="correctionViolations()"
+    [errorMessage]="correctionErrorMessage()"
+    [isPending]="isCorrecting()"
+    (submitted)="submitCorrection($event)"
+    (cancelled)="closeCorrection()"
+  />
+  }
+</div>

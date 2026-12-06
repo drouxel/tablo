@@ -1,0 +1,71 @@
+<app-modal heading="Importer un CSV" (closeRequested)="closed.emit()">
+  @if (successSummary(); as summary) {
+  <app-alert tone="success">{{ summary }}</app-alert>
+  <p class="hint">Les poules des tableaux concernés sont à générer à nouveau.</p>
+  <div class="actions">
+    <button type="button" class="button button-primary" data-autofocus (click)="closed.emit()">
+      Fermer
+    </button>
+  </div>
+  } @else {
+  <p class="hint">
+    Colonnes : <code>Nom;Prenom;Niveau;Tableaux</code>. L'en-tête est facultatif. Séparez les noms
+    de tableaux par des virgules. Aucun joueur n'est créé si une ligne est refusée.
+  </p>
+  <div class="file-field">
+    <label class="label" for="import-file">Fichier CSV</label>
+    <input
+      class="input"
+      id="import-file"
+      type="file"
+      accept=".csv,text/csv,text/plain"
+      (change)="chooseFile($event)"
+    />
+  </div>
+  @if (preview(); as csv) {
+  <p class="preview">
+    <strong>{{ csv.fileName }}</strong> · {{ formatCountLabel(csv.lineCount, 'ligne', 'lignes') }}
+    @if (csv.hasHeader) { · en-tête ignoré }
+  </p>
+  } @if (failureMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  } @if (rejection(); as rejected) {
+  <app-alert>
+    Import refusé : aucun joueur n'a été créé. {{ formatCountLabel(rejected.lineErrors.length,
+    'erreur', 'erreurs') }}.
+  </app-alert>
+  <ol class="line-errors" aria-label="Erreurs par ligne">
+    @for (lineError of rejected.lineErrors; track $index) {
+    <li class="line-error">
+      <span class="line-number">Ligne {{ lineError.lineNumber }}</span>
+      <span>{{ describeImportLineError(lineError) }}</span>
+    </li>
+    }
+  </ol>
+  }
+  <div class="actions">
+    <button type="button" class="button button-secondary" (click)="closed.emit()">Annuler</button>
+    @if (rejection()?.hasOnlyForceableErrors) {
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isSending()"
+      (click)="send(true)"
+    >
+      Importer malgré les conflits
+    </button>
+    }
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="preview() === null || isSending()"
+      (click)="send(false)"
+    >
+      @if (isSending()) {
+      <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+      }
+      <span>Importer</span>
+    </button>
+  </div>
+  }
+</app-modal>

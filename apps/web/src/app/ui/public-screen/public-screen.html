@@ -1,0 +1,13 @@
+<div class="screen">
+  <header class="header">
+    <app-connection-status [status]="connectionStatus()" />
+    <app-theme-toggle />
+  </header>
+  @if (isConnectionLost()) {
+  <app-alert tone="warning">
+    <span>Connexion perdue. Reconnexion en cours, l'écran se mettra à jour tout seul.</span>
+  </app-alert>
+  }
+  <main class="main"><ng-content /></main>
+  <p class="visually-hidden" role="status">{{ announcement() }}</p>
+</div>

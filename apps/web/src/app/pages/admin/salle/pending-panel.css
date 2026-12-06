@@ -1,0 +1,134 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+}
+
+.item.is-new {
+  animation: arrival 2.4s ease-out;
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-warning);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table {
+  font-family: var(--font-score);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.time {
+  margin-left: auto;
+  font-family: var(--font-mono);
+}
+
+.players {
+  font-weight: 600;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.result-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.score {
+  font-family: var(--font-score);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sets {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.winner {
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.actions .button {
+  padding: 0 var(--space-2);
+}
+
+.validate {
+  border-color: var(--color-success);
+  background: var(--color-surface);
+  color: var(--color-success);
+}
+
+.validate:hover:not(:disabled) {
+  background: var(--color-success-soft);
+}
+
+.empty {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@keyframes arrival {
+  0%,
+  40% {
+    box-shadow: 0 0 0 4px var(--color-warning);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

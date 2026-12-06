@@ -1,0 +1,40 @@
+<main class="login">
+  <app-brand />
+  <section class="card panel" aria-labelledby="login-title">
+    <div class="intro">
+      <p class="eyebrow">Espace juge-arbitre</p>
+      <h1 class="title" id="login-title">
+        @switch (tournamentStore.status()) { @case ('ready') { {{ tournamentStore.tournament()?.name
+        }} } @default { Connexion } }
+      </h1>
+    </div>
+
+    @if (tournamentStore.status() === 'error') {
+    <app-load-failure
+      [message]="tournamentStore.failureMessage()"
+      (retryRequested)="tournamentStore.retry()"
+    />
+    }
+
+    <form class="form" novalidate (submit)="submit($event)">
+      <app-form-field fieldId="login-pin" label="Code PIN" [error]="pinErrorMessage()">
+        <input
+          class="input"
+          id="login-pin"
+          type="password"
+          autocomplete="current-password"
+          [value]="pin()"
+          [attr.aria-invalid]="ariaInvalid()"
+          [attr.aria-describedby]="describedBy()"
+          (input)="updatePin($event)"
+        />
+      </app-form-field>
+      @if (formMessage(); as message) {
+      <app-alert>{{ message }}</app-alert>
+      }
+      <button type="submit" class="button button-primary" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Ouverture en cours' : "Ouvrir l'espace juge-arbitre" }}
+      </button>
+    </form>
+  </section>
+</main>

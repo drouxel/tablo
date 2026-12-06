@@ -1,0 +1,53 @@
+<div class="layout">
+  <aside class="sidebar">
+    <app-brand />
+
+    <section class="tournament-card" aria-label="Tournoi">
+      @if (store.view(); as view) {
+      <p class="tournament-name">{{ view.name }}</p>
+      <p class="tournament-meta">
+        {{ formatIsoDate(view.date) }} · {{ formatTableCount(view.tableCount) }}
+      </p>
+      } @else {
+      <p class="tournament-meta">Chargement du tournoi…</p>
+      }
+    </section>
+
+    <nav aria-label="Espace juge-arbitre">
+      <ul class="nav-list">
+        @for (item of navigationItems(); track item.path) {
+        <li>
+          <a
+            class="nav-item"
+            [class.is-active]="item.isActive"
+            [attr.aria-current]="item.isActive ? 'page' : null"
+            [routerLink]="item.path"
+          >
+            <app-icon [icon]="item.icon" [size]="20" />
+            <span>{{ item.label }}</span>
+            @if (item.count !== null) {
+            <span class="nav-count">{{ item.count }}</span>
+            }
+          </a>
+        </li>
+        }
+      </ul>
+    </nav>
+
+    <footer class="sidebar-footer">
+      <app-connection-status [status]="eventStream.connectionStatus()" />
+      <div class="referee">
+        <span class="referee-role">Juge-arbitre</span>
+        <app-theme-toggle />
+      </div>
+      <button type="button" class="button button-secondary log-out" (click)="logOut()">
+        <app-icon [icon]="logOutIcon" [size]="18" />
+        <span>Se déconnecter</span>
+      </button>
+    </footer>
+  </aside>
+
+  <div class="content">
+    <router-outlet />
+  </div>
+</div>

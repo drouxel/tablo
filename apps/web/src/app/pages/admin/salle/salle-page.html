@@ -1,0 +1,158 @@
+<div class="page">
+  <app-page-header heading="Salle" [subtitle]="subtitle()">
+    @if (isSheetAvailable()) { @if (liveMatchIds().length > 0) {
+    <a
+      class="button button-secondary"
+      [routerLink]="['/t', tournamentId(), 'admin', 'feuilles-de-match']"
+      [queryParams]="sheetQueryParams()"
+    >
+      <app-icon [icon]="printerIcon" [size]="18" />
+      <span>Imprimer les feuilles</span>
+    </a>
+    } @else {
+    <button type="button" class="button button-secondary" disabled>
+      <app-icon [icon]="printerIcon" [size]="18" />
+      <span>Imprimer les feuilles</span>
+    </button>
+    } }
+    <div class="call-next">
+      <button
+        type="button"
+        class="button button-primary"
+        aria-describedby="call-next-reason"
+        [disabled]="callNextBlocker() !== null || store.isBusy()"
+        (click)="callNext()"
+      >
+        <app-icon [icon]="megaphoneIcon" [size]="18" />
+        <span>Appeler le prochain match</span>
+      </button>
+      @if (callNextBlocker(); as reason) {
+      <p class="call-next-reason" id="call-next-reason">{{ reason }}</p>
+      }
+    </div>
+  </app-page-header>
+
+  @if (feedback(); as current) {
+  <div class="feedback">
+    <app-alert [tone]="current.tone">{{ current.message }}</app-alert>
+    <button type="button" class="button button-ghost button-small" (click)="dismissFeedback()">
+      Fermer le message
+    </button>
+  </div>
+  } @switch (store.status()) { @case ('ready') {
+  <section class="stats" aria-label="Indicateurs">
+    <article class="card stat">
+      <p class="eyebrow">Tables occupées</p>
+      <p class="stat-value">
+        <span class="stat-number">{{ store.occupiedTableCount() }}</span>
+        <span class="stat-total">/ {{ store.tables().length }}</span>
+      </p>
+    </article>
+    <article class="card stat">
+      <p class="eyebrow">Matchs joués</p>
+      <p class="stat-value">
+        <span class="stat-number">{{ store.playedMatchCount() }}</span>
+        <span class="stat-total">/ {{ store.totalMatchCount() }}</span>
+      </p>
+    </article>
+    <article
+      class="card stat"
+      [class.is-warning]="store.pendingValidation().length > 0"
+      [attr.data-testid]="'pending-stat'"
+    >
+      <p class="eyebrow">
+        @if (store.pendingValidation().length > 0) {
+        <app-icon [icon]="clipboardCheckIcon" [size]="14" />
+        } À valider
+      </p>
+      <p class="stat-value">
+        <span class="stat-number">{{ store.pendingValidation().length }}</span>
+      </p>
+    </article>
+  </section>
+
+  <div class="layout" cdkDropListGroup>
+    <section class="tables" aria-labelledby="tables-title">
+      <div class="tables-head">
+        <h2 class="section-title" id="tables-title">Tables</h2>
+        <p class="hint">Glissez un match de la file sur une table libre.</p>
+      </div>
+      <ul class="grid">
+        @for (card of tableCards(); track card.tableNumber) {
+        <li
+          class="cell"
+          cdkDropList
+          cdkDropListSortingDisabled
+          [cdkDropListData]="card.tableNumber"
+          [cdkDropListEnterPredicate]="canEnterTable"
+          (cdkDropListDropped)="dropOnTable($event)"
+        >
+          <app-table-card [card]="card" (opened)="openMatch($event)" />
+        </li>
+        }
+      </ul>
+    </section>
+
+    <aside class="side" aria-label="Appels et validations">
+      <app-pending-panel
+        [items]="pendingItems()"
+        [isSoundEnabled]="sound.isEnabled()"
+        [isBusy]="store.isBusy()"
+        (validateRequested)="validateFromList($event)"
+        (correctRequested)="openMatch($event, 'correct-and-validate')"
+        (rejectRequested)="askRejection($event)"
+        (soundToggled)="sound.toggle()"
+      />
+      <app-queue-panel
+        [rows]="queueRows()"
+        [readyCount]="store.queue().length"
+        [brackets]="queueBrackets()"
+        [view]="queueView()"
+        [hasFreeTable]="hasFreeTable()"
+        (viewChanged)="queueView.set($event)"
+        (assignRequested)="openAssignment($event)"
+      />
+      <app-results-panel
+        [items]="resultItems()"
+        [isBusy]="store.isBusy()"
+        (correctRequested)="openMatch($event, 'correct-result')"
+      />
+    </aside>
+  </div>
+  } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement de la salle…</p>
+  } } @if (selectedMatch(); as match) { @if (openedMatch(); as opened) {
+  <app-match-dialog
+    [match]="match"
+    [tournamentId]="tournamentId()"
+    [initialMode]="opened.mode"
+    [isSheetAvailable]="isSheetAvailable()"
+    (closed)="closeMatch()"
+    (outcomeReported)="reportOutcome($event)"
+  />
+  } } @if (assignedRow(); as row) {
+  <app-assign-dialog
+    [row]="row"
+    [freeTableNumbers]="store.freeTableNumbers()"
+    [isPending]="isAssigning()"
+    [errorMessage]="assignErrorMessage()"
+    (confirmed)="confirmAssignment($event)"
+    (cancelled)="closeAssignment()"
+  />
+  } @if (rejectedMatch(); as match) {
+  <app-confirm-dialog
+    heading="Rejeter le score ?"
+    confirmLabel="Rejeter le score"
+    [isDanger]="true"
+    (confirmed)="confirmRejection()"
+    (cancelled)="cancelRejection()"
+  >
+    <p>
+      Le score envoyé pour {{ match.player1.displayName }} – {{ match.player2.displayName }} est
+      effacé. Le match repasse en cours et la table peut saisir un nouveau score.
+    </p>
+  </app-confirm-dialog>
+  }
+</div>

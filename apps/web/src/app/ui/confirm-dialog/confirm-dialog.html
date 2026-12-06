@@ -1,0 +1,30 @@
+<app-modal [heading]="heading()" (closeRequested)="cancelled.emit()">
+  <div class="message"><ng-content /></div>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      class="button button-secondary"
+      data-autofocus
+      [disabled]="isPending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button
+      type="button"
+      class="button"
+      [class.button-danger]="isDanger()"
+      [class.button-primary]="!isDanger()"
+      [disabled]="isPending()"
+      (click)="confirmed.emit()"
+    >
+      @if (isPending()) {
+      <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
+      }
+      <span>{{ confirmLabel() }}</span>
+    </button>
+  </div>
+</app-modal>

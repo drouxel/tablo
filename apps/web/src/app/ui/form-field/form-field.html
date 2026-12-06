@@ -1,0 +1,7 @@
+<label class="label" [attr.for]="fieldId()">{{ label() }}</label>
+<ng-content />
+@if (hint(); as hintText) {
+<p class="hint" [id]="fieldId() + '-hint'">{{ hintText }}</p>
+} @if (error(); as errorText) {
+<p class="error" [id]="fieldId() + '-error'">{{ errorText }}</p>
+}
