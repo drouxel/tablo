@@ -66,6 +66,7 @@ export {
   bracketRouteParametersSchema,
   entityIdSchema,
   matchRouteParametersSchema,
+  poolRouteParametersSchema,
   tableRouteParametersSchema,
   playerRegistrationRouteParametersSchema,
   playerRouteParametersSchema,
@@ -178,6 +179,49 @@ export type {
   SubmitScoreRequest,
   ValidateMatchRequest,
 } from './matches';
+export {
+  bracketTreeNodeSchema,
+  bracketTreeSchema,
+  knockoutTreeNameSchema,
+  placeRangeSchema,
+  treeMatchSchema,
+} from './bracket-tree';
+export type {
+  BracketTree,
+  BracketTreeNode,
+  KnockoutTreeNameResponse,
+  PlaceRangeResponse,
+  TreeMatch,
+} from './bracket-tree';
+export {
+  affectedMatchSchema,
+  bracketRankingSchema,
+  buildAdminBracketRankingPath,
+  buildAdminFinalPhasePath,
+  buildAdminPoolTieOrderPath,
+  buildAdminRankingsPath,
+  correctionBlockedResponseSchema,
+  correctionNeedsConfirmationResponseSchema,
+  finalPhaseBlockerSchema,
+  finalPhaseNotReadyResponseSchema,
+  finalPhaseSchema,
+  poolRankingSchema,
+  rankingEntrySchema,
+  rankingSectionSchema,
+  setPoolTieOrderRequestSchema,
+  tournamentRankingsSchema,
+} from './final-phase';
+export type {
+  AffectedMatch,
+  BracketRanking,
+  FinalPhase,
+  FinalPhaseBlocker,
+  PoolRankingResponse,
+  RankingEntry,
+  RankingSection,
+  SetPoolTieOrderRequest,
+  TournamentRankings,
+} from './final-phase';
 export {
   LIVE_RECENT_CALL_DURATION_MILLISECONDS,
   buildLiveViewPath,

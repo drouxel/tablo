@@ -28,3 +28,9 @@ export const tableRouteParametersSchema = object({
   tournamentId: tournamentIdSchema,
   tableNumber: string(),
 });
+
+export const poolRouteParametersSchema = object({
+  tournamentId: tournamentIdSchema,
+  bracketId: entityIdSchema,
+  poolId: entityIdSchema,
+});

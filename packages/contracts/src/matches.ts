@@ -141,7 +141,10 @@ export const validateMatchRequestSchema = object({ sets: optional(array(setScore
 
 export type ValidateMatchRequest = z.infer<typeof validateMatchRequestSchema>;
 
-export const correctMatchRequestSchema = object({ sets: array(setScoreSchema) });
+export const correctMatchRequestSchema = object({
+  sets: array(setScoreSchema),
+  confirmInvalidation: optional(boolean()),
+});
 
 export type CorrectMatchRequest = z.infer<typeof correctMatchRequestSchema>;
 

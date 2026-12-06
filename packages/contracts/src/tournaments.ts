@@ -64,6 +64,15 @@ export const API_ERROR_CODES = {
   invalidMatchScore: 'INVALID_MATCH_SCORE',
   scoreEntryDisabled: 'SCORE_ENTRY_DISABLED',
   invalidMatchState: 'INVALID_MATCH_STATE',
+  finalPhaseNotReady: 'FINAL_PHASE_NOT_READY',
+  finalPhaseNotApplicable: 'FINAL_PHASE_NOT_APPLICABLE',
+  finalPhaseAlreadyGenerated: 'FINAL_PHASE_ALREADY_GENERATED',
+  finalPhaseNotGenerated: 'FINAL_PHASE_NOT_GENERATED',
+  finalPhaseResetRefused: 'FINAL_PHASE_RESET_REFUSED',
+  poolNotFound: 'POOL_NOT_FOUND',
+  poolTieOrderInvalid: 'POOL_TIE_ORDER_INVALID',
+  correctionBlocked: 'CORRECTION_BLOCKED',
+  correctionNeedsConfirmation: 'CORRECTION_NEEDS_CONFIRMATION',
 } as const;
 
 export const apiErrorResponseSchema = object({

@@ -1,5 +1,6 @@
 import { array, boolean, int, iso, nullable, object, string, type z } from 'zod/mini';
 import { bracketFormatSchema, bracketStatusSchema, matchStatusSchema } from './brackets';
+import { bracketTreeSchema } from './bracket-tree';
 import { entityIdSchema } from './entity-id';
 import { matchPlayerSchema, setScoreSchema } from './matches';
 import { tableStatusSchema } from './tournaments';
@@ -72,6 +73,7 @@ export const liveBracketSchema = object({
   status: bracketStatusSchema,
   playedMatchCount: int(),
   totalMatchCount: int(),
+  trees: array(bracketTreeSchema),
 });
 
 export type LiveBracket = z.infer<typeof liveBracketSchema>;
