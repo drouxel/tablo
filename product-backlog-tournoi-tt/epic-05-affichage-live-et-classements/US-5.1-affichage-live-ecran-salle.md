@@ -20,7 +20,7 @@
 * Carrousel : intervalle réglable par `?intervalle=N` (secondes, 15 par défaut, de 5 à 120), actif par défaut sur grand écran ; les vues sans contenu sont sautées.
 * Un match appelé depuis moins de 2 minutes (horloge du serveur) est mis en évidence. Une table dont le score attend la validation affiche « Score en validation », sans le score.
 * Les classements de poule sont provisoires tant que la poule n'est pas complète ; une égalité parfaite est signalée.
-* La vue Tableaux montre l'avancement de chaque tableau ; les arbres graphiques arrivent avec les tableaux intégraux (US 2.4).
+* La vue Tableaux montre l'avancement de chaque tableau et ses arbres graphiques (barrages, tableau principal, consolante, matchs de classement) ; le carrousel compte une étape par tableau ayant un arbre.
 
 ---
 

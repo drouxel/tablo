@@ -23,6 +23,9 @@
 * Si la politique multi-tableaux du tournoi est `EXCLUSIVE_GROUPS`, un tableau peut porter un `exclusive_group` : deux tableaux du même groupe sont incompatibles pour un même joueur.
 * Un tableau est `BROUILLON` tant que ses poules ne sont pas validées ; il n'est modifiable et supprimable que dans cet état. Modifier sa configuration supprime les poules déjà générées.
 
+## Précisions de réalisation
+* Lancer un tableau `TABLEAU_DIRECT` génère immédiatement son arbre à partir des joueurs présents inscrits (au moins 2), placés par niveau ; ce format n'a ni consolante ni tableau intégral. Lancer un tableau à poules valide les poules ; l'arbre se génère ensuite à la demande (US 2.4).
+
 ---
 
 ## Critères d'acceptation (Gherkin)

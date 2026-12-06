@@ -22,7 +22,8 @@
 
 ## Précisions de réalisation
 * Seul le juge-arbitre valide ; « Corriger & valider » et la saisie directe depuis `EN_COURS` passent par `POST …/validate` avec les manches.
-* La correction d'un match `TERMINE` de poule recalcule le vainqueur et le classement ; il n'y a pas de match aval, donc ni refus ni confirmation. Le refus des matchs aval `EN_COURS`/`A_VALIDER` et la confirmation d'invalidation arrivent avec les tableaux intégraux.
+* La correction d'un match de poule recalcule le vainqueur et le classement ; elle est refusée une fois la phase finale générée (annuler d'abord le tableau final).
+* Dans un arbre, une correction qui ne change pas le vainqueur n'a aucun effet aval. Si le vainqueur change : refus (409) avec la liste des matchs aval en cours ou à valider ; sinon confirmation explicite avec la liste des résultats aval effacés en cascade.
 * Un match perdu par forfait (WO) n'est pas corrigeable.
 
 ---

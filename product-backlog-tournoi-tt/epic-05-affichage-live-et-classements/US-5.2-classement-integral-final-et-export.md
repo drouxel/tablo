@@ -17,6 +17,11 @@
 * Les deux exports sont générés dans le navigateur à partir du classement affiché ; ils fonctionnent sans accès Internet.
 * Si un résultat est corrigé après la fin du tableau, le classement affiché et les exports reflètent immédiatement la correction.
 
+## Précisions de réalisation
+* Le classement est calculé à chaque lecture (`GET /admin/brackets/{id}/ranking`, `GET /admin/rankings`) : une correction se reflète aussitôt. Sections : Tableau principal, Consolante, Non qualifiés (places partagées après les arbres) ou Poule.
+* Sans tableau intégral, les perdants d'un tour partagent un intervalle de places (« 3e–4e ») ; en tableau intégral chaque place est unique. Le classement est provisoire tant que des matchs restent à jouer.
+* CSV (UTF-8 avec BOM, séparateur `;`) et PDF sont générés dans le navigateur, sans réseau ni dépendance, par tableau et pour tout le tournoi (page Classements).
+
 ---
 
 ## Critères d'acceptation (Gherkin)

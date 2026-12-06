@@ -25,6 +25,13 @@
      * `next_match_lose_id` dirige le perdant vers le match de classement correspondant (ex. perdants des Quarts $\rightarrow$ demi-finales places `5-8` $\rightarrow$ finale `5-6` et finale `7-8`).
 4. **Déterminisme :** la génération et le routage sont des fonctions pures des résultats connus ; recalculés après la correction d'un match déjà terminé, ils produisent le même arbre pour les mêmes résultats.
 
+## Précisions de réalisation
+* La phase finale d'un tableau `POULES_PUIS_TABLEAU` se génère à la demande (« Générer le tableau final ») quand toutes les poules sont terminées et que les égalités parfaites sont tranchées par le juge-arbitre ; elle se génère au lancement pour un tableau `TABLEAU_DIRECT` ; un tableau `POULE_UNIQUE` n'a pas de phase finale.
+* Le barrage j oppose les têtes de série E + j et N − 1 − j (E exemptés en tête) ; deux joueurs d'une même poule ne se rencontrent au barrage que si aucun appariement ne l'évite.
+* Avec le tableau intégral, chaque tour produit un sous-arbre de classement pour ses perdants : le nombre de matchs dépasse N − 1 (11 engagés : 17 matchs). Sans tableau intégral, les perdants d'un tour partagent un intervalle de places.
+* La phase finale peut être annulée tant qu'aucun de ses matchs n'a été joué ou commencé ; une fois générée, les poules sont gelées.
+* Un joueur au statut `FORFAIT` perd automatiquement tous ses matchs de l'arbre dès que son adversaire est connu.
+
 ---
 
 ## Critères d'acceptation (Gherkin)

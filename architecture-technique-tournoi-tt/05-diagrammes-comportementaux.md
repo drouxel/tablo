@@ -4,7 +4,7 @@ Tout ajout d'une nouvelle entité à cycle de vie ou d'un nouveau flux applicati
 
 ## A. Machine à États d'un Match (`MatchStateMachine`)
 
-Ce diagramme définit les transitions légales de l'entité `Match` et les gardes métier associées. Toute tentative de transition non autorisée lève `InvalidMatchStateTransitionError` (HTTP 409 `INVALID_MATCH_STATE`). Implémentation : `packages/domain/src/matches/match-lifecycle.ts`. Les états `EN_COURS` et `A_VALIDER` occupent une table (`table_number` renseigné, contrainte de base `matches_table_matches_status`) ; `A_VALIDER` la garde jusqu'à la validation. Les transitions liées aux arbres (`EN_ATTENTE`, invalidation en cascade) arrivent en tranche 6 ; les poules n'ont pas de match aval.
+Ce diagramme définit les transitions légales de l'entité `Match` et les gardes métier associées. Toute tentative de transition non autorisée lève `InvalidMatchStateTransitionError` (HTTP 409 `INVALID_MATCH_STATE`). Implémentation : `packages/domain/src/matches/match-lifecycle.ts`. Les états `EN_COURS` et `A_VALIDER` occupent une table (`table_number` renseigné, contrainte de base `matches_table_matches_status`) ; `A_VALIDER` la garde jusqu'à la validation. Les transitions liées aux arbres (`EN_ATTENTE`, invalidation en cascade) sont portées par `synchronizeKnockoutTrees` et `planKnockoutCorrection` (ADR-022) ; les poules n'ont pas de match aval et sont gelées une fois la phase finale générée.
 
 ```mermaid
 stateDiagram-v2
@@ -27,9 +27,9 @@ stateDiagram-v2
     A_VALIDER --> TERMINE : Déclaration forfait (WO) avant validation (table libérée)
 
     TERMINE --> TERMINE : Correction du score par le JA (mêmes adversaires, vainqueur recalculé ; hors forfait)
-    TERMINE --> PRET : Invalidation en cascade (tranche 6, arbres : adversaire amont modifié)
-    TERMINE --> EN_ATTENTE : Invalidation en cascade (tranche 6, arbres)
-    PRET --> EN_ATTENTE : Invalidation en cascade (tranche 6, arbres)
+    TERMINE --> PRET : Invalidation en cascade (arbres : un adversaire amont change, 2 joueurs encore connus)
+    TERMINE --> EN_ATTENTE : Invalidation en cascade (arbres : un adversaire n'est plus connu)
+    PRET --> EN_ATTENTE : Un adversaire amont est invalidé
 
     TERMINE --> [*] : Table libérée + Recalcul classement + Routage joueurs suivants
 ```
@@ -94,31 +94,30 @@ sequenceDiagram
     autonumber
     actor JA as Poste Juge-Arbitre (/admin)
     participant API as Routes REST (Fastify)
-    participant UseCase as correctMatchResult (Application)
-    participant Domain as ResultCorrectionPlanner (Domaine)
-    participant Repo as Ports de persistance
+    participant UoW as TournamentUnitOfWork
+    participant Domain as planKnockoutCorrection (Domaine)
+    participant Repo as Dépôts transactionnels
     participant Bus as RealtimeEventBus
 
-    JA->>API: POST /api/t/T1/matches/M42/correct (sets, confirmInvalidation: false)
-    API->>UseCase: correctMatchResult(T1, M42, sets, false)
-    UseCase->>Repo: runInTournamentTransaction(T1) : verrou du tournoi
-    UseCase->>Domain: planCorrection(M42, sets)
-    alt un match aval est EN_COURS ou A_VALIDER
-        Domain-->>UseCase: Refus (matchs bloquants listés)
-        UseCase-->>API: 409 Conflict (liste des matchs bloquants)
-    else des matchs aval sont TERMINE et non confirmés
-        Domain-->>UseCase: Confirmation requise (matchs à invalider listés)
-        UseCase-->>API: 409 Conflict (confirmation requise)
-        API-->>JA: Affiche l'impact, demande confirmation
-        JA->>API: POST /api/t/T1/matches/M42/correct (sets, confirmInvalidation: true)
-        API->>UseCase: correctMatchResult(T1, M42, sets, true)
-        UseCase->>Repo: save(M42 corrigé, matchs aval invalidés, événement journalisé)
-        UseCase->>Bus: publish(MatchResultCorrectedEvent{ matchId: M42 })
-        Bus-->>JA: Événement SSE : tableaux et classements recalculés
-    else aucun match aval joué
-        UseCase->>Repo: save(M42 corrigé, routage recalculé, événement journalisé)
-        UseCase->>Bus: publish(MatchResultCorrectedEvent{ matchId: M42 })
+    JA->>API: POST /api/t/T1/admin/matches/M42/correct { sets }
+    API->>UoW: execute(T1, correctMatchResult)
+    UoW->>Domain: correctResult (vainqueur recalculé)
+    alt match de poule et phase finale générée
+        UoW-->>API: refus
+        API-->>JA: 409 FINAL_PHASE_ALREADY_GENERATED
+    else vainqueur inchangé
+        UoW->>Repo: save(M42 corrigé), aucun effet aval
+    else un match aval EN_COURS ou A_VALIDER change de joueurs
+        UoW-->>API: refus
+        API-->>JA: 409 CORRECTION_BLOCKED { blockingMatches }
+    else des matchs aval TERMINE sont invalidés et non confirmés
+        UoW-->>API: refus
+        API-->>JA: 409 CORRECTION_NEEDS_CONFIRMATION { invalidatedMatches }
+        JA->>API: POST …/correct { sets, confirmInvalidation: true }
     end
+    UoW->>Repo: save(M42 corrigé), synchronizeKnockoutTrees (joueurs, statuts, résultats effacés), journal
+    API->>Bus: publish(match-changed, table-changed : PUBLIC ; room-changed : ADMIN)
+    API-->>JA: 200 match corrigé
 ```
 
 ## D. Diagramme de Séquence : Création de Tournoi, Connexion et Accès Administrateur
@@ -235,4 +234,37 @@ sequenceDiagram
     Ecran->>API: reconnexion SSE
     Ecran->>API: GET /api/t/T1/live
     API-->>Ecran: état à jour des tables et des classements, sans rechargement
+```
+
+## H. Diagramme de Séquence : Phase Finale (génération, progression, classement)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor JA as Poste Juge-Arbitre (/admin)
+    participant API as Routes REST (Fastify)
+    participant UoW as TournamentUnitOfWork
+    participant Domain as Domaine (knockout)
+    participant Repo as Dépôts transactionnels
+    participant Bus as RealtimeEventBus
+
+    JA->>API: GET /api/t/T1/admin/brackets/B1/final-phase
+    API-->>JA: classements de poule, blocages (POOLS_NOT_FINISHED, UNRESOLVED_TIES)
+    JA->>API: PUT …/pools/P1/tie-order { playerIds }
+    API->>Repo: pools.tie_order
+    JA->>API: POST …/final-phase
+    API->>UoW: execute(T1, generateFinalPhase)
+    UoW->>Domain: rankPool puis selectKnockoutQualifiers puis arrangeKnockoutEntrants
+    UoW->>Domain: buildKnockoutStructure (barrages, exemptions, tableau intégral)
+    UoW->>Repo: knockout_entrants, matches (MAIN, CONSOLATION)
+    UoW->>Domain: synchronizeKnockoutTrees (forfaits en chaîne)
+    API->>Bus: publish(bracket-changed : PUBLIC ; room-changed : ADMIN)
+    API-->>JA: 200 arbres
+
+    JA->>API: POST …/matches/M7/validate
+    UoW->>Domain: resolveKnockout (vainqueur au tour suivant, perdant au match de classement)
+    UoW->>Repo: save(M7 TERMINE, matchs suivants PRET)
+    JA->>API: GET …/brackets/B1/ranking
+    API->>Domain: computeKnockoutPlacements
+    API-->>JA: sections, places uniques ou partagées
 ```
