@@ -144,3 +144,41 @@ export type {
   FinishedMatchSource,
   QueueSourceMatch,
 } from './matches/call-queue';
+export {
+  InvalidKnockoutEntrantCountError,
+  computeKnockoutSizing,
+} from './knockout/knockout-sizing';
+export { buildKnockoutStructure } from './knockout/knockout-structure';
+export type { BuildKnockoutStructureInput } from './knockout/knockout-structure';
+export { describeSlotSource } from './knockout/knockout-labels';
+export { selectKnockoutQualifiers } from './knockout/knockout-qualifiers';
+export type { KnockoutQualifiers, PoolStandingsInput } from './knockout/knockout-qualifiers';
+export { arrangeKnockoutEntrants } from './knockout/knockout-arrangement';
+export {
+  findNextAutomaticForfeit,
+  isKnockoutComplete,
+  resolveKnockout,
+} from './knockout/knockout-resolution';
+export { computeKnockoutPlacements } from './knockout/knockout-placements';
+export {
+  InvalidKnockoutCorrectionError,
+  planKnockoutCorrection,
+} from './knockout/knockout-correction';
+export { computePoolFinalRanking } from './knockout/pool-final-ranking';
+export type { PoolFinalRankingEntry } from './knockout/pool-final-ranking';
+export type {
+  AutomaticForfeit,
+  KnockoutCorrectionPlan,
+  KnockoutEntrant,
+  KnockoutNode,
+  KnockoutNodeState,
+  KnockoutOutcome,
+  KnockoutPlacement,
+  KnockoutPlacementRule,
+  KnockoutSizing,
+  KnockoutStructure,
+  KnockoutTreeName,
+  PlaceRange,
+  ResolvedKnockoutNode,
+  SlotSource,
+} from './knockout/knockout-types';
