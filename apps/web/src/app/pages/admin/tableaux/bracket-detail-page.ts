@@ -34,8 +34,15 @@ import {
 import { formatCountLabel } from '../../../core/format/count-label.helper';
 import { readInputValue } from '../../../core/forms/focus-first-invalid-field.helper';
 import { PlayerDirectoryStore } from '../../../core/players/player-directory.store';
+import {
+  type CorrectionCascade,
+  extractCorrectionCascade,
+} from '../../../core/room/correction-cascade.helper';
 import { RoomStore } from '../../../core/room/room.store';
 import { Alert } from '../../../ui/alert/alert';
+import { BracketRankingPanel } from './bracket-ranking-panel';
+import { FinalPhasePanel, type TreeNodeSelection } from './final-phase-panel';
+import { buildTreeCorrectionTarget } from './tree-correction.helper';
 import { ConfirmDialog } from '../../../ui/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../ui/icon/icon';
 import {
@@ -58,7 +65,7 @@ import {
   listMoveTargets,
 } from './pool-view.helper';
 
-type BracketDialog = 'regenerate' | 'start' | 'delete';
+type BracketDialog = 'regenerate' | 'start' | 'launch' | 'delete';
 
 const INFO_NO_POOLS =
   'Aucune poule générée. Elles sont supprimées à chaque changement d’inscription : générez-les à nouveau si besoin.';
@@ -71,7 +78,9 @@ const INFO_NO_POOLS =
     CdkDragHandle,
     CdkDropList,
     CdkDropListGroup,
+    BracketRankingPanel,
     ConfirmDialog,
+    FinalPhasePanel,
     Icon,
     LoadFailure,
     PageHeader,
@@ -108,6 +117,7 @@ export class BracketDetailPage {
   protected readonly isCorrecting = signal(false);
   protected readonly correctionErrorMessage = signal<string | null>(null);
   protected readonly correctionViolations = signal<readonly string[]>([]);
+  protected readonly correctionCascade = signal<CorrectionCascade | null>(null);
   protected readonly bracket = computed(() => this.store.detail()?.bracket ?? null);
   protected readonly statusPresentation = computed(() => {
     const bracket = this.bracket();
@@ -130,6 +140,15 @@ export class BracketDetailPage {
     const bracket = this.bracket();
     return bracket !== null && hasPools(bracket.format);
   });
+  protected readonly isActive = computed(() => this.bracket()?.status === 'ACTIF');
+  protected readonly isDirectBracket = computed(() => this.bracket()?.format === 'TABLEAU_DIRECT');
+  protected readonly hasFinalPhase = computed(() => {
+    const format = this.bracket()?.format;
+    return this.isActive() && (format === 'POULES_PUIS_TABLEAU' || format === 'TABLEAU_DIRECT');
+  });
+  protected readonly hasPoolsFinalPhase = computed(
+    () => this.bracket()?.format === 'POULES_PUIS_TABLEAU',
+  );
   protected readonly hasGeneratedPools = computed(() => this.poolViews().length > 0);
   protected readonly playerSummary = computed(() => {
     const registeredPlayers = this.directory
@@ -147,6 +166,7 @@ export class BracketDetailPage {
       (this.bracket()?.registeredPlayerCount ?? 0) > 0,
   );
 
+  private lastCorrectionSets: readonly SetScoreResponse[] = [];
   private readonly bracketList = inject(BracketListStore);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -188,8 +208,27 @@ export class BracketDetailPage {
     const detail = this.store.detail();
     const target =
       detail === null ? null : buildCorrectionTarget(detail, matchId, this.directory.playersById());
+    this.openCorrectionTarget(target);
+  }
+
+  protected selectTreeNode(selection: TreeNodeSelection): void {
+    const bracket = this.bracket();
+    const target =
+      bracket === null
+        ? null
+        : buildTreeCorrectionTarget(selection.node, {
+            setsToWin: bracket.setsToWin,
+            pointsPerSet: bracket.pointsPerSet,
+          });
+    if (target !== null) {
+      this.openCorrectionTarget(target);
+    }
+  }
+
+  private openCorrectionTarget(target: CorrectionTarget | null): void {
     this.correctionErrorMessage.set(null);
     this.correctionViolations.set([]);
+    this.correctionCascade.set(null);
     this.correction.set(target);
   }
 
@@ -197,13 +236,24 @@ export class BracketDetailPage {
     this.correction.set(null);
   }
 
-  protected async submitCorrection(sets: readonly SetScoreResponse[]): Promise<void> {
+  protected confirmCorrectionInvalidation(): Promise<void> {
+    return this.submitCorrection(this.lastCorrectionSets, true);
+  }
+
+  protected async submitCorrection(
+    sets: readonly SetScoreResponse[],
+    hasConfirmedInvalidation = false,
+  ): Promise<void> {
     const target = this.correction();
     if (target === null || this.isCorrecting()) {
       return;
     }
+    this.lastCorrectionSets = sets;
+    this.correctionCascade.set(null);
+    this.correctionErrorMessage.set(null);
+    this.correctionViolations.set([]);
     this.isCorrecting.set(true);
-    const result = await this.roomStore.correct(target.matchId, sets);
+    const result = await this.roomStore.correct(target.matchId, sets, hasConfirmedInvalidation);
     this.isCorrecting.set(false);
     if (result.isOk) {
       this.correction.set(null);
@@ -215,6 +265,11 @@ export class BracketDetailPage {
   }
 
   private reportCorrectionFailure(failure: ApiFailure): void {
+    const cascade = extractCorrectionCascade(failure);
+    if (cascade !== null) {
+      this.correctionCascade.set(cascade);
+      return;
+    }
     const isScoreRefusal =
       failure.kind === 'api' && failure.code === API_ERROR_CODES.invalidMatchScore;
     if (isScoreRefusal && failure.violations.length > 0) {
@@ -237,6 +292,15 @@ export class BracketDetailPage {
     const result = await this.runAction(() => this.store.start(), this.dialogErrorMessage);
     if (result?.isOk) {
       this.dialog.set(null);
+    }
+  }
+
+  protected async launchBracket(): Promise<void> {
+    this.dialogErrorMessage.set(null);
+    const result = await this.runAction(() => this.store.start(), this.dialogErrorMessage);
+    if (result?.isOk) {
+      this.dialog.set(null);
+      this.successMessage.set('Tableau lancé.');
     }
   }
 

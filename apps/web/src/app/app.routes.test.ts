@@ -412,7 +412,7 @@ describe('application routes', () => {
       const navigationLabels = [...document.querySelectorAll('nav a')].map((link) =>
         link.querySelector('span')?.textContent?.trim(),
       );
-      expect(navigationLabels).toEqual(['Salle', 'Tableaux', 'Joueurs', 'Réglages']);
+      expect(navigationLabels).toEqual(['Salle', 'Tableaux', 'Joueurs', 'Classements', 'Réglages']);
       expect(query('nav a[aria-current="page"]').textContent).toContain('Salle');
       const adminRequest = requests.find((request) => request.path.endsWith('/admin/tournament'));
       expect(adminRequest?.authorization).toBe(`Bearer ${FAKE_ACCESS_TOKEN}`);

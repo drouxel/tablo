@@ -1,3 +1,9 @@
+export { default as ArrowDownIcon } from 'lucide/dist/esm/icons/arrow-down.mjs';
+export { default as ArrowUpIcon } from 'lucide/dist/esm/icons/arrow-up.mjs';
+export { default as DownloadIcon } from 'lucide/dist/esm/icons/download.mjs';
+export { default as FileSpreadsheetIcon } from 'lucide/dist/esm/icons/file-spreadsheet.mjs';
+export { default as FileTextIcon } from 'lucide/dist/esm/icons/file-text.mjs';
+export { default as TrophyIcon } from 'lucide/dist/esm/icons/trophy.mjs';
 export { default as ArrowLeftIcon } from 'lucide/dist/esm/icons/arrow-left.mjs';
 export { default as BanIcon } from 'lucide/dist/esm/icons/ban.mjs';
 export { default as CircleAlertIcon } from 'lucide/dist/esm/icons/circle-exclamation-point.mjs';

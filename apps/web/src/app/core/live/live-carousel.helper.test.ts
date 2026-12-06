@@ -1,5 +1,6 @@
 import type { LiveView } from '@tablo/contracts';
 import { describe, expect, it } from 'vitest';
+import { buildFakeBracketTree } from '../../ui/bracket-tree/fake-bracket-tree.test-support';
 import {
   buildFakeLiveBracket,
   buildFakeLivePool,
@@ -7,9 +8,11 @@ import {
 } from './fake-live-api.test-support';
 import {
   buildCarouselSteps,
+  countBracketPages,
   countPoolPages,
   findNextCarouselStep,
   hasViewContent,
+  paginateBrackets,
   paginatePools,
   parseCarouselIntervalSeconds,
   resolveCarouselStep,
@@ -72,6 +75,36 @@ describe('pool pagination', () => {
   });
 });
 
+describe('bracket pagination', () => {
+  const withTree = (id: string) =>
+    buildFakeLiveBracket({ id, name: id, trees: [buildFakeBracketTree(4)] });
+  const brackets = [withTree('A'), buildFakeLiveBracket({ id: 'B', name: 'B' }), withTree('C')];
+
+  it('has one page per bracket with a tree', () => {
+    expect(countBracketPages(brackets)).toBe(2);
+    expect(paginateBrackets(brackets, 0).map((bracket) => bracket.name)).toEqual(['A']);
+    expect(paginateBrackets(brackets, 1).map((bracket) => bracket.name)).toEqual(['C']);
+  });
+
+  it('has a single page with every bracket when none has a tree', () => {
+    const progressOnly = [buildFakeLiveBracket(), buildFakeLiveBracket({ id: 'B' })];
+
+    expect(countBracketPages(progressOnly)).toBe(1);
+    expect(paginateBrackets(progressOnly, 0)).toEqual(progressOnly);
+    expect(countBracketPages([])).toBe(0);
+  });
+
+  it('adds one carousel step per bracket with a tree', () => {
+    const steps = buildCarouselSteps(buildView({ brackets }));
+
+    expect(steps).toEqual([
+      { view: 'tables', pageIndex: 0 },
+      { view: 'brackets', pageIndex: 0 },
+      { view: 'brackets', pageIndex: 1 },
+    ]);
+  });
+});
+
 describe('buildCarouselSteps', () => {
   it('skips the views without content', () => {
     const steps = buildCarouselSteps(buildView({ brackets: [buildFakeLiveBracket()] }));
@@ -83,18 +116,18 @@ describe('buildCarouselSteps', () => {
     const steps = buildCarouselSteps(buildView({ pools: buildPools(9) }));
 
     expect(steps).toEqual([
-      { view: 'tables', poolPageIndex: 0 },
-      { view: 'pools', poolPageIndex: 0 },
-      { view: 'pools', poolPageIndex: 1 },
-      { view: 'pools', poolPageIndex: 2 },
+      { view: 'tables', pageIndex: 0 },
+      { view: 'pools', pageIndex: 0 },
+      { view: 'pools', pageIndex: 1 },
+      { view: 'pools', pageIndex: 2 },
     ]);
   });
 
   it('falls back to the tables when nothing has content', () => {
     expect(buildCarouselSteps(buildView({ tables: [] }))).toEqual([
-      { view: 'tables', poolPageIndex: 0 },
+      { view: 'tables', pageIndex: 0 },
     ]);
-    expect(buildCarouselSteps(null)).toEqual([{ view: 'tables', poolPageIndex: 0 }]);
+    expect(buildCarouselSteps(null)).toEqual([{ view: 'tables', pageIndex: 0 }]);
   });
 });
 
@@ -113,27 +146,27 @@ describe('carousel navigation', () => {
   const steps = buildCarouselSteps(buildView({ pools: buildPools(5) }));
 
   it('goes to the next step and wraps around', () => {
-    expect(findNextCarouselStep(steps, { view: 'tables', poolPageIndex: 0 })).toEqual({
+    expect(findNextCarouselStep(steps, { view: 'tables', pageIndex: 0 })).toEqual({
       view: 'pools',
-      poolPageIndex: 0,
+      pageIndex: 0,
     });
-    expect(findNextCarouselStep(steps, { view: 'pools', poolPageIndex: 1 })).toEqual({
+    expect(findNextCarouselStep(steps, { view: 'pools', pageIndex: 1 })).toEqual({
       view: 'tables',
-      poolPageIndex: 0,
+      pageIndex: 0,
     });
   });
 
   it('keeps the current view when its page disappeared', () => {
-    expect(resolveCarouselStep(steps, { view: 'pools', poolPageIndex: 7 })).toEqual({
+    expect(resolveCarouselStep(steps, { view: 'pools', pageIndex: 7 })).toEqual({
       view: 'pools',
-      poolPageIndex: 0,
+      pageIndex: 0,
     });
   });
 
   it('moves to the first step when the whole view disappeared', () => {
-    expect(resolveCarouselStep(steps, { view: 'brackets', poolPageIndex: 0 })).toEqual({
+    expect(resolveCarouselStep(steps, { view: 'brackets', pageIndex: 0 })).toEqual({
       view: 'tables',
-      poolPageIndex: 0,
+      pageIndex: 0,
     });
   });
 });

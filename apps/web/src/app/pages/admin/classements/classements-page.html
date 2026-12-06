@@ -1,0 +1,34 @@
+<div class="page">
+  <app-page-header
+    heading="Classements"
+    subtitle="Classement final de chaque tableau, mis à jour en direct."
+  >
+    @if (store.rankings().length > 0) {
+    <button type="button" class="button button-secondary" (click)="exportAll('csv')">
+      <app-icon [icon]="icons.csv" [size]="18" />
+      <span>Tout exporter en CSV</span>
+    </button>
+    <button type="button" class="button button-secondary" (click)="exportAll('pdf')">
+      <app-icon [icon]="icons.pdf" [size]="18" />
+      <span>Tout exporter en PDF</span>
+    </button>
+    }
+  </app-page-header>
+
+  @switch (store.status()) { @case ('ready') { @for (ranking of store.rankings(); track
+  ranking.bracketId) {
+  <app-ranking-card [ranking]="ranking" (exportRequested)="exportOne($event, ranking)" />
+  } @empty {
+  <section class="card empty">
+    <p class="empty-title">Aucun classement pour le moment</p>
+    <p class="empty-text">
+      Les classements apparaissent dès qu’un tableau est actif et que ses premiers matchs sont
+      joués.
+    </p>
+  </section>
+  } } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement des classements…</p>
+  } }
+</div>

@@ -2,6 +2,13 @@
   display: block;
 }
 
+.page-label {
+  margin-bottom: var(--space-3);
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
 .brackets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
@@ -71,6 +78,21 @@
 }
 
 @media (min-width: 1280px) {
+  .card.has-trees {
+    display: grid;
+    grid-template-columns: auto minmax(16rem, 32rem);
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-5);
+  }
+
+  .has-trees .card-header {
+    grid-row: 1 / 3;
+  }
+
+  .has-trees app-bracket-tree {
+    grid-area: 3 / 1 / 3 / -1;
+  }
+
   .brackets {
     grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr));
   }
@@ -87,4 +109,8 @@
   .progress-count {
     font-size: 2rem;
   }
+}
+
+.card.has-trees {
+  grid-column: 1 / -1;
 }

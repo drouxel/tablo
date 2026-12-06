@@ -270,7 +270,7 @@ describe('bracket page', () => {
     const text = await app.render(url);
 
     expect(text).toContain('Tableau direct');
-    expect(text).toContain('Il sera généré à une étape ultérieure.');
+    expect(text).toContain('Lancez-le pour générer l’arbre');
     expect(text).not.toContain('Générer les poules');
     expect(text).not.toContain('Valider les poules');
   });

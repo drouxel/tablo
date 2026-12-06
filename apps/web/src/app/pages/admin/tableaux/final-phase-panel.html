@@ -1,0 +1,133 @@
+<section class="final-phase" aria-labelledby="final-phase-title">
+  <h2 class="heading" id="final-phase-title">Phase finale</h2>
+
+  @switch (store.status()) { @case ('ready') { @if (store.phase(); as phase) { @if (errorMessage();
+  as message) {
+  <app-alert>{{ message }}</app-alert>
+  } @if (successMessage(); as message) {
+  <app-alert tone="success">{{ message }}</app-alert>
+  } @if (hasPools()) {
+  <div class="pool-rankings">
+    @for (pool of phase.pools; track pool.poolId) {
+    <section class="card pool-ranking" [attr.aria-labelledby]="'ranking-' + pool.poolId">
+      <h3 class="pool-title" [id]="'ranking-' + pool.poolId">
+        {{ pool.name }} @if (!pool.isComplete) {
+        <span class="provisional">En cours</span>
+        }
+      </h3>
+      <table class="standings">
+        <thead>
+          <tr>
+            <th scope="col">Rang</th>
+            <th scope="col">Joueur</th>
+            <th scope="col" class="number">Pts</th>
+            <th scope="col" class="number">V–D</th>
+            <th scope="col" class="number">Manches</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (standing of pool.standings; track standing.playerId) {
+          <tr>
+            <td class="rank">{{ standing.rank }}</td>
+            <td class="player">
+              {{ standing.displayName }} @if (standing.isTieUnresolved) {
+              <span class="tie-marker">Égalité</span>
+              }
+            </td>
+            <td class="number">{{ standing.matchPoints }}</td>
+            <td class="number">{{ formatWinLoss(standing) }}</td>
+            <td
+              class="number"
+              [attr.title]="standing.setsWon + ' gagnées, ' + standing.setsLost + ' perdues'"
+            >
+              {{ formatSetDifference(standing) }}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      @if (!phase.isGenerated) { @for (group of pool.unresolvedTieGroups; track $index) {
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [disabled]="isBusy()"
+        (click)="openTieDialog(pool, group)"
+      >
+        Trancher une égalité
+      </button>
+      } }
+    </section>
+    }
+  </div>
+
+  @if (!phase.isGenerated) {
+  <div class="generate">
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="!phase.canGenerate || isBusy()"
+      [attr.aria-describedby]="phase.canGenerate ? null : 'final-phase-blockers'"
+      (click)="generate()"
+    >
+      <app-icon [icon]="icons.play" [size]="18" />
+      <span>Générer le tableau final</span>
+    </button>
+    @if (blockerLabels().length > 0) {
+    <ul class="blockers" id="final-phase-blockers" aria-label="Raisons du blocage">
+      @for (label of blockerLabels(); track label) {
+      <li>{{ label }}</li>
+      }
+    </ul>
+    }
+  </div>
+  } @else {
+  <div class="generate">
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isBusy()"
+      (click)="openCancelDialog()"
+    >
+      <app-icon [icon]="icons.reset" [size]="18" />
+      <span>Annuler le tableau final</span>
+    </button>
+  </div>
+  } } @if (phase.trees.length > 0) {
+  <app-bracket-tree
+    [trees]="phase.trees"
+    variant="compact"
+    [isSelectable]="true"
+    (nodeSelected)="nodeSelected.emit($event)"
+  />
+  <p class="hint">Cliquez sur un match terminé pour corriger son score.</p>
+  } @else if (!hasPools()) {
+  <p class="hint">Le tableau n’est pas encore généré.</p>
+  } } } @case ('error') {
+  <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
+  } @default {
+  <p class="status" role="status">Chargement de la phase finale…</p>
+  } } @if (tieTarget(); as target) {
+  <app-tie-order-dialog
+    [players]="target.players"
+    [isPending]="isBusy()"
+    [errorMessage]="dialogErrorMessage()"
+    (saved)="saveTieOrder($event)"
+    (cancelled)="closeTieDialog()"
+  />
+  } @if (isCancelDialogOpen()) {
+  <app-confirm-dialog
+    heading="Annuler le tableau final ?"
+    confirmLabel="Annuler le tableau final"
+    [isDanger]="true"
+    [isPending]="isBusy()"
+    [errorMessage]="dialogErrorMessage()"
+    (confirmed)="cancelFinalPhase()"
+    (cancelled)="closeCancelDialog()"
+  >
+    <p>
+      L’arbre est supprimé et les poules redeviennent modifiables. L’annulation est refusée si un
+      match du tableau final a déjà commencé.
+    </p>
+  </app-confirm-dialog>
+  }
+</section>

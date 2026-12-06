@@ -4,6 +4,11 @@ import {
   createFakeRosterState,
   handleFakeRosterRequest,
 } from './fake-roster-api.test-support';
+import {
+  type FakeFinalPhaseState,
+  createFakeFinalPhaseState,
+  handleFakeFinalPhaseRequest,
+} from './fake-final-phase-api.test-support';
 import { handleFakeRoomRequest } from './fake-room-api.test-support';
 
 export const FAKE_TOURNAMENT_ID = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b';
@@ -24,6 +29,7 @@ export interface FakeTournamentApiState {
   publicBaseUrl: string | null;
   multiBracketPolicyKind: 'UNLIMITED' | 'MAX_N' | 'EXCLUSIVE_GROUPS';
   roster: FakeRosterState;
+  finalPhase: FakeFinalPhaseState;
 }
 
 export function createFakeTournamentApiState(
@@ -40,6 +46,7 @@ export function createFakeTournamentApiState(
     publicBaseUrl: null,
     multiBracketPolicyKind: 'MAX_N',
     roster: createFakeRosterState({ maximumBracketsPerPlayer: 2 }),
+    finalPhase: createFakeFinalPhaseState(),
     ...overrides,
   };
 }
@@ -106,6 +113,10 @@ function handleAdmin(request: FakeApiRequest, state: FakeTournamentApiState): Fa
     state.isAdminTokenAccepted && request.authorization === `Bearer ${FAKE_ACCESS_TOKEN}`;
   if (!isAuthorized) {
     return apiError(401, 'UNAUTHORIZED');
+  }
+  const finalPhaseResponse = handleFakeFinalPhaseRequest(state.finalPhase, request);
+  if (finalPhaseResponse !== null) {
+    return finalPhaseResponse;
   }
   const roomResponse = handleFakeRoomRequest(state, request);
   if (roomResponse !== null) {

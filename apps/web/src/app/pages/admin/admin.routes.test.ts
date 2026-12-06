@@ -13,6 +13,7 @@ describe('players and brackets routes', () => {
     `${ADMIN_URL}/joueurs`,
     `${ADMIN_URL}/tableaux`,
     `${ADMIN_URL}/tableaux/nouveau`,
+    `${ADMIN_URL}/classements`,
     `${ADMIN_URL}/tableaux/${BRACKET_ID}`,
     `${ADMIN_URL}/tableaux/${BRACKET_ID}/modifier`,
   ])('asks a visitor without session to log in before %s', async (url) => {
@@ -28,6 +29,7 @@ describe('players and brackets routes', () => {
     ['/joueurs', 'Joueurs – Tablo'],
     ['/tableaux', 'Tableaux – Tablo'],
     ['/tableaux/nouveau', 'Créer un tableau – Tablo'],
+    ['/classements', 'Classements – Tablo'],
   ])('sets the title of %s', async (path, title) => {
     await app.render(`${ADMIN_URL}${path}`);
 

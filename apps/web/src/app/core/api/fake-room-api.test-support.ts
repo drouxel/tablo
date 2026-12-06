@@ -1,4 +1,8 @@
 import { findMatchScoreViolations, formatMatchScoreViolation } from '@tablo/domain';
+import {
+  type FakeFinalPhaseState,
+  findFakeCorrectionRefusal,
+} from './fake-final-phase-api.test-support';
 import type { FakeApiRequest, FakeApiResponse } from './fake-fetch.test-support';
 import {
   type FakeBracket,
@@ -15,6 +19,7 @@ export interface FakeRoomSource {
   readonly roster: FakeRosterState;
   readonly tableCount: number;
   readonly nowIso: string;
+  readonly finalPhase: FakeFinalPhaseState;
 }
 
 interface FakeMatchContext {
@@ -284,7 +289,14 @@ function handleCorrect(source: FakeRoomSource, context: FakeMatchContext, body: 
     return invalidState('correct', match);
   }
   const { sets } = body as { sets: FakeSet[] };
-  return findScoreRefusal(context, sets) ?? finishMatch(source, context, sets);
+  const hasConfirmedInvalidation =
+    (body as Record<string, unknown>)['confirmInvalidation'] === true;
+  const cascadeRefusal = findFakeCorrectionRefusal(
+    source.finalPhase,
+    context.pool !== null,
+    hasConfirmedInvalidation,
+  );
+  return cascadeRefusal ?? findScoreRefusal(context, sets) ?? finishMatch(source, context, sets);
 }
 
 function handleForfeit(source: FakeRoomSource, context: FakeMatchContext, body: unknown) {

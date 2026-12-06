@@ -5,6 +5,16 @@ import { describeGenericFailure } from '../api/api-failure.helper';
 
 const REFRESHED_ROOM_SUFFIX = ' La salle est actualisée.';
 
+const STATIC_FAILURE_MESSAGES: Readonly<Record<string, string>> = {
+  [API_ERROR_CODES.finalPhaseAlreadyGenerated]:
+    "Les poules sont figées par le tableau final. Annulez d'abord le tableau final.",
+  [API_ERROR_CODES.correctionBlocked]:
+    'Cette correction est impossible : des matchs suivants sont en cours.',
+  [API_ERROR_CODES.correctionNeedsConfirmation]:
+    'Cette correction efface des résultats suivants : confirmez-la.',
+  [API_ERROR_CODES.invalidMatchScore]: 'Le serveur refuse ce score. Vérifiez les manches saisies.',
+};
+
 const STALE_STATE_CODES: readonly string[] = [
   API_ERROR_CODES.tableNotFree,
   API_ERROR_CODES.playerBusy,
@@ -37,10 +47,10 @@ export function describeRoomFailure(
       return `Ce match n'existe plus.${REFRESHED_ROOM_SUFFIX}`;
     case API_ERROR_CODES.tableNotFound:
       return `Cette table n'existe pas.${REFRESHED_ROOM_SUFFIX}`;
-    case API_ERROR_CODES.invalidMatchScore:
-      return 'Le serveur refuse ce score. Vérifiez les manches saisies.';
     default:
-      return describeGenericFailure({ kind: 'unexpected' });
+      return (
+        STATIC_FAILURE_MESSAGES[failure.code] ?? describeGenericFailure({ kind: 'unexpected' })
+      );
   }
 }
 

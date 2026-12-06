@@ -8,6 +8,10 @@ import {
   buildFakeLiveStanding,
   buildFakeLiveTable,
 } from '../../core/live/fake-live-api.test-support';
+import {
+  buildFakeBracketTree,
+  buildFakeRankingGroup,
+} from '../../ui/bracket-tree/fake-bracket-tree.test-support';
 import { LIVE_REFRESH_DEBOUNCE_MILLISECONDS } from '../../core/live/live.store';
 import { LIVE_URL, usePublicRouteHarness } from '../../testing/public-route-harness.test-support';
 
@@ -407,6 +411,64 @@ describe('live page', () => {
       expect(card.textContent).toContain('Tableau direct');
       expect(card.textContent).toContain('Inscriptions');
       expect(card.textContent).toContain('0 / 0');
+    });
+  });
+
+  describe('bracket trees', () => {
+    const bracketWithTree = (id: string, name: string) =>
+      buildFakeLiveBracket({
+        id,
+        name,
+        trees: [
+          (() => {
+            const tree = buildFakeBracketTree(11, { hasFullRanking: true });
+            return {
+              ...tree,
+              nodes: [...tree.nodes, ...buildFakeRankingGroup('MAIN', 'L8', 'Places 5 à 8', 2, 5)],
+            };
+          })(),
+        ],
+      });
+
+    it('shows the tree under the progress card of its bracket', async () => {
+      app.liveState.brackets = [
+        bracketWithTree('0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f7001', 'Tableau A'),
+        buildFakeLiveBracket({ id: '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f7002', name: 'Tableau B' }),
+      ];
+      await renderLive();
+      await app.clickButton('Tableaux');
+
+      const cards = app.queryAll('app-live-brackets-view .card');
+      expect(cards[0]?.querySelector('app-bracket-tree')).toBeTruthy();
+      expect(cards[0]?.querySelector('[role="progressbar"]')).toBeTruthy();
+      expect(cards[1]?.querySelector('app-bracket-tree')).toBeNull();
+      expect(
+        [...(cards[0]?.querySelectorAll('.round-title') ?? [])].map((title) => title.textContent),
+      ).toEqual(['Barrage', 'Quarts de finale', 'Demi-finales', 'Finale']);
+      expect(cards[0]?.querySelector('.group-title')?.textContent).toBe('Places 5 à 8');
+      expect(app.query('app-bracket-tree').getAttribute('data-variant')).toBe('compact');
+    });
+
+    it('shows one bracket per carousel step, in screen typography', async () => {
+      useSimulatedTime();
+      app.liveState.tables = [];
+      app.liveState.brackets = [
+        bracketWithTree('0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f7001', 'Tableau A'),
+        bracketWithTree('0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f7002', 'Tableau B'),
+      ];
+      setScreenWidth(WIDE_SCREEN_WIDTH);
+      await renderLive('?intervalle=5');
+
+      expect(currentTab()).toBe('Tableaux');
+      expect(app.pageText()).toContain('Tableau A');
+      expect(app.pageText()).not.toContain('Tableau B');
+      expect(app.pageText()).toContain('Tableau 1 sur 2');
+      expect(app.query('app-bracket-tree').getAttribute('data-variant')).toBe('screen');
+
+      await advanceTime(5 * SECOND);
+      expect(currentTab()).toBe('Tableaux');
+      expect(app.pageText()).toContain('Tableau B');
+      expect(app.pageText()).toContain('Tableau 2 sur 2');
     });
   });
 

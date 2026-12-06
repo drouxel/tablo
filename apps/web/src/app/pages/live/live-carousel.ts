@@ -49,7 +49,7 @@ export class LiveCarousel {
 
   /** Affiche une vue précise et suspend le carrousel. */
   select(view: LiveViewKind): void {
-    this.requestedStepState.set({ view, poolPageIndex: 0 });
+    this.requestedStepState.set({ view, pageIndex: 0 });
     this.isActiveState.set(false);
   }
 

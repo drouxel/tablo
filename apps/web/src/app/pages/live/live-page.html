@@ -49,7 +49,11 @@
     } @else {
     <p class="empty">Aucune poule en cours.</p>
     } } @case ('brackets') { @if (view.brackets.length > 0) {
-    <app-live-brackets-view [brackets]="view.brackets" />
+    <app-live-brackets-view
+      [brackets]="visibleBrackets()"
+      [pageLabel]="bracketPageLabel()"
+      [treeVariant]="treeVariant()"
+    />
     } @else {
     <p class="empty">Aucun tableau pour le moment.</p>
     } } @default {

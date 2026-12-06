@@ -1,0 +1,98 @@
+@for (section of sections(); track section.tree.tree) {
+<section class="tree" [attr.data-density]="section.density">
+  <header class="tree-header">
+    <h3 class="tree-title">{{ section.title }}</h3>
+    <p class="tree-meta">
+      {{ section.tree.entrantCount }} engagés @if (section.tree.hasFullRanking) {
+      <span class="tag">Tableau intégral</span>
+      }
+    </p>
+  </header>
+  <div class="scroller" role="region" tabindex="0" [attr.aria-label]="section.title">
+    <div class="rounds">
+      @for (column of section.columns; track $index) {
+      <div class="round" [attr.data-paired]="column.isPairedWithNextColumn ? '' : null">
+        <h4 class="round-title">{{ column.title }}</h4>
+        <ol class="slots">
+          @for (card of column.cards; track card.node.key) {
+          <li class="slot">
+            <ng-container
+              *ngTemplateOutlet="matchTemplate; context: { tree: section.tree, card: card }"
+            />
+          </li>
+          }
+        </ol>
+      </div>
+      }
+    </div>
+    @if (section.groups.length > 0) {
+    <div class="groups" [style.--group-columns]="section.groups.length > 1 ? 2 : 1">
+      @for (group of section.groups; track group.groupKey) {
+      <section class="group">
+        <h4 class="group-title">{{ group.title }}</h4>
+        <ul class="group-matches">
+          @for (card of group.cards; track card.node.key) {
+          <li>
+            <ng-container
+              *ngTemplateOutlet="matchTemplate; context: { tree: section.tree, card: card }"
+            />
+          </li>
+          }
+        </ul>
+      </section>
+      }
+    </div>
+    }
+  </div>
+</section>
+}
+
+<ng-template #matchTemplate let-tree="tree" let-card="card">
+  @if (isSelectable()) {
+  <button
+    type="button"
+    class="match"
+    [attr.aria-label]="card.ariaLabel"
+    [attr.data-status]="card.node.match.status"
+    (click)="select(tree, card)"
+  >
+    <ng-container *ngTemplateOutlet="matchBody; context: { card: card }" />
+  </button>
+  } @else {
+  <div
+    class="match"
+    role="group"
+    [attr.aria-label]="card.ariaLabel"
+    [attr.data-status]="card.node.match.status"
+  >
+    <ng-container *ngTemplateOutlet="matchBody; context: { card: card }" />
+  </div>
+  }
+</ng-template>
+
+<ng-template #matchBody let-card="card">
+  @if (card.stakeLabel) {
+  <span class="stake">{{ card.stakeLabel }}</span>
+  } @for (row of card.rows; track $index) {
+  <span
+    class="player"
+    [class.is-unknown]="row.isUnknown"
+    [class.is-winner]="row.isWinner"
+    [class.is-forfeited]="row.isForfeited"
+  >
+    <span class="player-name">{{ row.name }}</span>
+    @if (row.isForfeited) {
+    <span class="player-tag">forfait</span>
+    } @if (row.isWinner) {
+    <app-icon [icon]="checkIcon" [size]="16" />
+    <span class="visually-hidden">vainqueur</span>
+    }
+  </span>
+  }
+  <span class="state">
+    <span>{{ card.stateLabel }}</span>
+    @if (card.scoreLabel) {
+    <span class="score">{{ card.scoreLabel }}</span>
+    }
+  </span>
+</ng-template>

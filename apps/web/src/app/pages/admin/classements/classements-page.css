@@ -1,0 +1,22 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.status,
+.empty-text {
+  color: var(--color-ink-muted);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+}
+
+.empty-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}

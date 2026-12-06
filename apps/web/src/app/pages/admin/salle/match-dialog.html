@@ -171,7 +171,13 @@
     (submitted)="submitScore($event)"
     (cancelled)="show('view')"
   />
-  @if (errorMessage(); as message) {
+  @if (cascade(); as currentCascade) {
+  <app-correction-cascade-notice
+    [cascade]="currentCascade"
+    [isPending]="isPending()"
+    (confirmed)="confirmInvalidation()"
+  />
+  } @if (errorMessage(); as message) {
   <app-alert>{{ message }}</app-alert>
   } } @case ('move') { @if (otherFreeTables().length === 0) {
   <p class="intro">Aucune autre table libre pour le moment.</p>

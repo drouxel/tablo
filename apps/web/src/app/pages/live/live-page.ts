@@ -4,7 +4,9 @@ import { LiveApiService } from '../../core/live/live-api.service';
 import {
   WIDE_SCREEN_MINIMUM_WIDTH_PIXELS,
   buildCarouselSteps,
+  countBracketPages,
   countPoolPages,
+  paginateBrackets,
   paginatePools,
   parseCarouselIntervalSeconds,
   type LiveViewKind,
@@ -84,15 +86,30 @@ export class LivePage {
   protected readonly visiblePools = computed(() => {
     const pools = this.liveStore.view()?.pools ?? [];
     return this.carousel.isActive()
-      ? paginatePools(pools, this.carousel.currentStep().poolPageIndex)
+      ? paginatePools(pools, this.carousel.currentStep().pageIndex)
       : pools;
   });
   protected readonly poolPageLabel = computed(() => {
     const pageCount = countPoolPages(this.liveStore.view()?.pools.length ?? 0);
     return this.carousel.isActive() && pageCount > 1
-      ? `Page ${this.carousel.currentStep().poolPageIndex + 1} sur ${pageCount}`
+      ? `Page ${this.carousel.currentStep().pageIndex + 1} sur ${pageCount}`
       : null;
   });
+  protected readonly visibleBrackets = computed(() => {
+    const brackets = this.liveStore.view()?.brackets ?? [];
+    return this.carousel.isActive()
+      ? paginateBrackets(brackets, this.carousel.currentStep().pageIndex)
+      : brackets;
+  });
+  protected readonly bracketPageLabel = computed(() => {
+    const pageCount = countBracketPages(this.liveStore.view()?.brackets ?? []);
+    return this.carousel.isActive() && pageCount > 1
+      ? `Tableau ${this.carousel.currentStep().pageIndex + 1} sur ${pageCount}`
+      : null;
+  });
+  protected readonly treeVariant = computed(() =>
+    this.carousel.isActive() ? 'screen' : 'compact',
+  );
   protected readonly updateTime = computed(() => {
     const view = this.liveStore.view();
     return view === null ? null : formatLiveUpdateTime(view.generatedAt);

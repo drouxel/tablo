@@ -146,8 +146,15 @@ export class RoomStore {
     return this.run((tournamentId) => this.api.validate(tournamentId, matchId, sets));
   }
 
-  correct(matchId: string, sets: readonly SetScoreResponse[]): Promise<RoomCommandResult> {
-    return this.run((tournamentId) => this.api.correct(tournamentId, matchId, sets));
+  /** Corrige un match terminé ; `hasConfirmedInvalidation` accepte l'effacement des résultats aval. */
+  correct(
+    matchId: string,
+    sets: readonly SetScoreResponse[],
+    hasConfirmedInvalidation = false,
+  ): Promise<RoomCommandResult> {
+    return this.run((tournamentId) =>
+      this.api.correct(tournamentId, matchId, sets, hasConfirmedInvalidation),
+    );
   }
 
   forfeit(matchId: string, forfeitedPlayerId: string): Promise<RoomCommandResult> {

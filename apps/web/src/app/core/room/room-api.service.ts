@@ -54,8 +54,10 @@ export class RoomApiService {
     tournamentId: string,
     matchId: string,
     sets: readonly SetScoreResponse[],
+    hasConfirmedInvalidation = false,
   ): Promise<ApiResult<RoomMatch>> {
-    return this.post(tournamentId, matchId, 'correct', { sets });
+    const body = hasConfirmedInvalidation ? { sets, confirmInvalidation: true } : { sets };
+    return this.post(tournamentId, matchId, 'correct', body);
   }
 
   forfeit(

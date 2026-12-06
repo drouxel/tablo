@@ -1,0 +1,56 @@
+<section class="card ranking" [attr.aria-label]="'Classement ' + ranking().bracketName">
+  <header class="head">
+    @if (isTitleVisible()) {
+    <h3 class="title">
+      <app-icon [icon]="icons.trophy" [size]="20" />
+      <span>{{ ranking().bracketName }}</span>
+    </h3>
+    } @if (!ranking().isComplete) {
+    <span class="provisional">Provisoire</span>
+    }
+    <div class="exports">
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [attr.aria-label]="'Exporter le classement de ' + ranking().bracketName + ' en CSV'"
+        (click)="exportRequested.emit('csv')"
+      >
+        <app-icon [icon]="icons.csv" [size]="16" />
+        <span>CSV</span>
+      </button>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        [attr.aria-label]="'Exporter le classement de ' + ranking().bracketName + ' en PDF'"
+        (click)="exportRequested.emit('pdf')"
+      >
+        <app-icon [icon]="icons.pdf" [size]="16" />
+        <span>PDF</span>
+      </button>
+    </div>
+  </header>
+
+  @for (section of ranking().sections; track section.title) {
+  <div class="section">
+    <h4 class="section-title">
+      {{ section.title }} @if (!section.isComplete) {
+      <span class="provisional">Provisoire</span>
+      }
+    </h4>
+    @if (section.entries.length === 0) {
+    <p class="empty">Aucun joueur classé pour le moment.</p>
+    } @else {
+    <ol class="entries">
+      @for (entry of section.entries; track entry.playerId) {
+      <li class="entry">
+        <span class="place">{{ formatPlaceRange(entry.placeFrom, entry.placeTo) }}</span>
+        <span class="name">{{ entry.displayName }}</span>
+      </li>
+      }
+    </ol>
+    }
+  </div>
+  } @empty {
+  <p class="empty">Aucun classement disponible.</p>
+  }
+</section>

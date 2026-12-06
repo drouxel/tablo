@@ -92,6 +92,7 @@ export function buildFakeLiveBracket(overrides: Partial<LiveBracket> = {}): Live
     status: 'ACTIF',
     playedMatchCount: 0,
     totalMatchCount: 6,
+    trees: [],
     ...overrides,
   };
 }

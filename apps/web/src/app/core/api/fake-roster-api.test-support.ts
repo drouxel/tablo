@@ -638,7 +638,8 @@ function findMoveRejection(
 }
 
 function handleStart(state: FakeRosterState, bracket: FakeBracket): FakeRosterResponse {
-  if ((state.poolsByBracketId.get(bracket.id) ?? []).length === 0) {
+  const hasPools = (state.poolsByBracketId.get(bracket.id) ?? []).length > 0;
+  if (!hasPools && bracket.format !== 'TABLEAU_DIRECT') {
     return apiError(409, 'POOLS_NOT_GENERATED');
   }
   bracket.status = 'ACTIF';

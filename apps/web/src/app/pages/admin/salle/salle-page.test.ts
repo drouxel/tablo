@@ -758,6 +758,63 @@ describe('Salle page', { timeout: 15_000 }, () => {
     });
   });
 
+  describe('cascading corrections', () => {
+    const AFFECTED = [
+      {
+        matchId: '0190a1b2-c3d4-7e5f-8a6b-000000000801',
+        label: 'Demi-finale 1',
+        playersLabel: 'Lucas – Hugo',
+      },
+    ];
+
+    async function submitCorrectedScore(): Promise<void> {
+      await app.clickButton('Corriger', 'app-results-panel .item');
+      await app.typeInto('[aria-label="Manche 2, points de Lucas Martin"]', '3');
+      await app.typeInto('[aria-label="Manche 2, points de Paul Bernard"]', '11');
+      await app.clickButton('Enregistrer la correction', 'app-set-score-form');
+    }
+
+    beforeEach(async () => {
+      finish(match(0));
+      await app.render(ADMIN_URL);
+    });
+
+    it('lists the blocking matches and keeps the result unchanged', async () => {
+      app.state.finalPhase.correctionGate.blockingMatches = AFFECTED;
+
+      await submitCorrectedScore();
+
+      const dialog = app.query('app-match-dialog').textContent ?? '';
+      expect(dialog).toContain('Correction impossible');
+      expect(dialog).toContain('Demi-finale 1');
+      expect(dialog).not.toContain('Corriger et effacer ces résultats');
+      expect(app.query('app-results-panel .item').textContent).toContain('3 – 1');
+    });
+
+    it('asks for a confirmation to erase the following results, then confirms', async () => {
+      app.state.finalPhase.correctionGate.invalidatedMatches = AFFECTED;
+
+      await submitCorrectedScore();
+      expect(app.query('app-match-dialog').textContent).toContain('Demi-finale 1');
+      await app.clickButton('Corriger et effacer ces résultats', 'app-match-dialog');
+
+      const bodies = postRequests('/correct').map((request) => request.body);
+      expect(bodies[0]).not.toHaveProperty('confirmInvalidation');
+      expect(bodies[1]).toMatchObject({ confirmInvalidation: true });
+      expect(app.pageText()).toContain('Score corrigé.');
+    });
+
+    it('asks to cancel the final bracket first for a frozen pool match', async () => {
+      app.state.finalPhase.correctionGate.isFinalPhaseGenerated = true;
+
+      await submitCorrectedScore();
+
+      expect(app.query('app-match-dialog').textContent).toContain(
+        "Annulez d'abord le tableau final",
+      );
+    });
+  });
+
   describe('realtime', () => {
     it('refreshes the room when the server announces a change', async () => {
       await app.render(ADMIN_URL);

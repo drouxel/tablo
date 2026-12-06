@@ -42,19 +42,33 @@
     }
   </ul>
 
-  <div class="tabs"><h2 class="tab">Poules</h2></div>
+  <div class="tabs">
+    <h2 class="tab">{{ isDirectBracket() ? 'Tableau' : 'Poules' }}</h2>
+  </div>
 
   @if (errorMessage(); as message) {
   <app-alert>{{ message }}</app-alert>
   } @if (successMessage(); as message) {
   <app-alert tone="success">{{ message }}</app-alert>
-  } @if (!hasPoolSection()) {
-  <section class="card notice">
+  } @if (!hasPoolSection()) { @if (isDraft()) {
+  <section class="card notice launch">
     <p>
-      Ce tableau se joue en élimination directe, sans poules. Il sera généré à une étape ultérieure.
+      Ce tableau se joue en élimination directe, sans poules. Lancez-le pour générer l’arbre avec
+      les joueurs présents.
     </p>
+    <div>
+      <button
+        type="button"
+        class="button button-primary"
+        [disabled]="isBusy()"
+        (click)="open('launch')"
+      >
+        <app-icon [icon]="icons.play" [size]="18" />
+        <span>Lancer le tableau</span>
+      </button>
+    </div>
   </section>
-  } @else { @switch (directory.status()) { @case ('ready') {
+  } } @else { @switch (directory.status()) { @case ('ready') {
   <section class="pool-section" aria-label="Poules">
     <div class="pool-toolbar">
       <p class="summary">{{ playerSummary() }}</p>
@@ -201,7 +215,16 @@
   <app-load-failure [message]="directory.failureMessage()" (retryRequested)="directory.retry()" />
   } @default {
   <p class="status" role="status">Chargement des joueurs…</p>
-  } } } } } @case ('not-found') {
+  } } } @if (hasFinalPhase()) {
+  <app-final-phase-panel
+    [tournamentId]="tournamentId()"
+    [bracketId]="bracketId()"
+    [hasPools]="hasPoolsFinalPhase()"
+    (nodeSelected)="selectTreeNode($event)"
+  />
+  } @if (isActive()) {
+  <app-bracket-ranking-panel [tournamentId]="tournamentId()" [bracketId]="bracketId()" />
+  } } } @case ('not-found') {
   <app-alert>Ce tableau n'existe plus. Retournez à la liste des tableaux.</app-alert>
   } @case ('error') {
   <app-load-failure [message]="store.failureMessage()" (retryRequested)="store.retry()" />
@@ -228,6 +251,20 @@
   >
     <p>Après la validation, les poules ne peuvent plus être modifiées. Le tableau devient actif.</p>
   </app-confirm-dialog>
+  } @case ('launch') {
+  <app-confirm-dialog
+    heading="Lancer le tableau ?"
+    confirmLabel="Lancer le tableau"
+    [isPending]="isBusy()"
+    [errorMessage]="dialogErrorMessage()"
+    (confirmed)="launchBracket()"
+    (cancelled)="closeDialog()"
+  >
+    <p>
+      L’arbre est généré avec les joueurs présents. Après le lancement, le tableau ne peut plus être
+      modifié.
+    </p>
+  </app-confirm-dialog>
   } @case ('delete') {
   <app-confirm-dialog
     heading="Supprimer ce tableau ?"
@@ -247,9 +284,11 @@
     [rules]="target.rules"
     [sets]="target.sets"
     [serverViolations]="correctionViolations()"
+    [cascade]="correctionCascade()"
     [errorMessage]="correctionErrorMessage()"
     [isPending]="isCorrecting()"
     (submitted)="submitCorrection($event)"
+    (invalidationConfirmed)="confirmCorrectionInvalidation()"
     (cancelled)="closeCorrection()"
   />
   }

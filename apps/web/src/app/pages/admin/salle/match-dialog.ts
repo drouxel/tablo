@@ -12,6 +12,10 @@ import { RouterLink } from '@angular/router';
 import { API_ERROR_CODES, type RoomMatch, type SetScoreResponse } from '@tablo/contracts';
 import { formatTableLabel } from '@tablo/domain';
 import type { ApiFailure } from '../../../core/api/api-failure';
+import {
+  type CorrectionCascade,
+  extractCorrectionCascade,
+} from '../../../core/room/correction-cascade.helper';
 import { readInputValue } from '../../../core/forms/focus-first-invalid-field.helper';
 import {
   findWinnerName,
@@ -22,6 +26,7 @@ import {
 import { MATCH_STATUS_PRESENTATIONS } from '../../../core/room/match-status.helper';
 import { type RoomCommandResult, RoomStore } from '../../../core/room/room.store';
 import { Alert } from '../../../ui/alert/alert';
+import { CorrectionCascadeNotice } from '../../../ui/correction-cascade-notice/correction-cascade-notice';
 import { Icon } from '../../../ui/icon/icon';
 import { BanIcon, LoaderIcon, PrinterIcon } from '../../../ui/icon/icons';
 import {
@@ -49,7 +54,7 @@ export interface MatchDialogOutcome {
 /** Fenêtre d'un match : détail du score et actions permises par son statut. */
 @Component({
   selector: 'app-match-dialog',
-  imports: [Alert, Icon, Modal, RouterLink, SetScoreForm, StatusBadge],
+  imports: [Alert, CorrectionCascadeNotice, Icon, Modal, RouterLink, SetScoreForm, StatusBadge],
   templateUrl: './match-dialog.html',
   styleUrl: './match-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +80,8 @@ export class MatchDialog {
   protected readonly isPending = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly serverViolations = signal<readonly string[]>([]);
+  protected readonly cascade = signal<CorrectionCascade | null>(null);
+  private lastCorrectionSets: readonly SetScoreResponse[] = [];
   protected readonly selectedTable = signal<number | null>(null);
   protected readonly selectedForfeitPlayerId = signal<string | null>(null);
 
@@ -116,6 +123,7 @@ export class MatchDialog {
 
   protected show(mode: MatchDialogMode): void {
     this.errorMessage.set(null);
+    this.cascade.set(null);
     this.serverViolations.set([]);
     this.mode.set(mode);
   }
@@ -133,10 +141,25 @@ export class MatchDialog {
     const match = this.match();
     const mode = this.mode();
     if (mode === 'correct-result') {
-      return this.run('correct-result', match, () => this.store.correct(match.matchId, sets));
+      return this.correctResult(match, sets, false);
     }
     const action = mode === 'enter-score' ? 'enter-score' : 'correct-and-validate';
     return this.run(action, match, () => this.store.validate(match.matchId, sets));
+  }
+
+  protected confirmInvalidation(): Promise<void> {
+    return this.correctResult(this.match(), this.lastCorrectionSets, true);
+  }
+
+  private correctResult(
+    match: RoomMatch,
+    sets: readonly SetScoreResponse[],
+    hasConfirmedInvalidation: boolean,
+  ): Promise<void> {
+    this.lastCorrectionSets = sets;
+    return this.run('correct-result', match, () =>
+      this.store.correct(match.matchId, sets, hasConfirmedInvalidation),
+    );
   }
 
   protected reject(): Promise<void> {
@@ -191,6 +214,7 @@ export class MatchDialog {
     this.isPending.set(true);
     this.errorMessage.set(null);
     this.serverViolations.set([]);
+    this.cascade.set(null);
     const result = await command();
     this.isPending.set(false);
     if (result.isOk) {
@@ -205,6 +229,11 @@ export class MatchDialog {
   }
 
   private reportFailure(failure: ApiFailure): void {
+    const cascade = extractCorrectionCascade(failure);
+    if (cascade !== null) {
+      this.cascade.set(cascade);
+      return;
+    }
     const isScoreRefusal =
       failure.kind === 'api' && failure.code === API_ERROR_CODES.invalidMatchScore;
     if (isScoreRefusal && failure.violations.length > 0) {

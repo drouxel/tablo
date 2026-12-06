@@ -14,11 +14,18 @@ describe('buildNavigationItems', () => {
   it('offers the room, the brackets, the players and the settings', () => {
     const items = buildNavigationItems(TOURNAMENT_ID, ADMIN_PATH, null);
 
-    expect(items.map((item) => item.label)).toEqual(['Salle', 'Tableaux', 'Joueurs', 'Réglages']);
+    expect(items.map((item) => item.label)).toEqual([
+      'Salle',
+      'Tableaux',
+      'Joueurs',
+      'Classements',
+      'Réglages',
+    ]);
     expect(items.map((item) => item.path)).toEqual([
       ADMIN_PATH,
       `${ADMIN_PATH}/tableaux`,
       `${ADMIN_PATH}/joueurs`,
+      `${ADMIN_PATH}/classements`,
       `${ADMIN_PATH}/reglages`,
     ]);
   });
@@ -26,7 +33,7 @@ describe('buildNavigationItems', () => {
   it('shows the player count on the players entry only', () => {
     const items = buildNavigationItems(TOURNAMENT_ID, ADMIN_PATH, 184);
 
-    expect(items.map((item) => item.count)).toEqual([null, null, 184, null]);
+    expect(items.map((item) => item.count)).toEqual([null, null, 184, null, null]);
   });
 
   it('marks the room as active on the admin root', () => {

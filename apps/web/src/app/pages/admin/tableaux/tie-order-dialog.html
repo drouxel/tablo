@@ -1,0 +1,53 @@
+<app-modal heading="Trancher une égalité" (closeRequested)="cancelled.emit()">
+  <p class="intro">
+    Ces joueurs sont à égalité parfaite. Classez-les du mieux classé au moins bien classé.
+  </p>
+  <ol class="players" aria-label="Ordre des joueurs à égalité">
+    @for (player of order(); track player.id; let index = $index; let isFirst = $first; let isLast =
+    $last) {
+    <li class="player" [attr.data-player-id]="player.id">
+      <span class="rank">{{ index + 1 }}</span>
+      <span class="name">{{ player.name }}</span>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        data-direction="up"
+        [attr.aria-label]="'Monter ' + player.name"
+        [disabled]="isFirst || isPending()"
+        (click)="move(index, 'up')"
+      >
+        <app-icon [icon]="icons.up" [size]="16" />
+      </button>
+      <button
+        type="button"
+        class="button button-secondary button-small"
+        data-direction="down"
+        [attr.aria-label]="'Descendre ' + player.name"
+        [disabled]="isLast || isPending()"
+        (click)="move(index, 'down')"
+      >
+        <app-icon [icon]="icons.down" [size]="16" />
+      </button>
+    </li>
+    }
+  </ol>
+  @if (errorMessage(); as message) {
+  <app-alert>{{ message }}</app-alert>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isPending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button type="button" class="button button-primary" [disabled]="isPending()" (click)="save()">
+      @if (isPending()) {
+      <app-icon [icon]="icons.loader" [size]="18" class="spinner" />
+      }
+      <span>Enregistrer l’ordre</span>
+    </button>
+  </div>
+</app-modal>

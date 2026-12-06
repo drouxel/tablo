@@ -1,6 +1,9 @@
+@if (pageLabel(); as label) {
+<p class="page-label">{{ label }}</p>
+}
 <ul class="brackets">
   @for (card of cards(); track card.bracket.id) {
-  <li class="card">
+  <li class="card" [class.has-trees]="card.bracket.trees.length > 0">
     <div class="card-header">
       <div>
         <h2 class="bracket-name">{{ card.bracket.name }}</h2>
@@ -28,6 +31,9 @@
     >
       <div class="progress-bar" [style.width.%]="card.progressPercent"></div>
     </div>
+    @if (card.bracket.trees.length > 0) {
+    <app-bracket-tree [trees]="card.bracket.trees" [variant]="treeVariant()" />
+    }
   </li>
   }
 </ul>

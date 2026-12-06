@@ -88,6 +88,12 @@ export const adminRoutes: Routes = [
               },
               { path: 'tableaux', children: bracketRoutes },
               {
+                path: 'classements',
+                title: 'Classements – Tablo',
+                loadComponent: () =>
+                  import('./classements/classements-page').then((module) => module.ClassementsPage),
+              },
+              {
                 path: 'reglages',
                 title: 'Réglages – Tablo',
                 loadComponent: () =>

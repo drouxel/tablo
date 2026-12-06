@@ -1,5 +1,11 @@
 import type { IconNode } from '../../../ui/icon/icon-node';
-import { GitForkIcon, LayoutGridIcon, SettingsIcon, UsersIcon } from '../../../ui/icon/icons';
+import {
+  GitForkIcon,
+  LayoutGridIcon,
+  SettingsIcon,
+  TrophyIcon,
+  UsersIcon,
+} from '../../../ui/icon/icons';
 
 export interface NavigationItem {
   readonly label: string;
@@ -32,6 +38,13 @@ const NAVIGATION_ENTRIES: readonly NavigationEntry[] = [
     pathSuffix: '/joueurs',
     isSection: true,
     hasPlayerCount: true,
+  },
+  {
+    label: 'Classements',
+    icon: TrophyIcon,
+    pathSuffix: '/classements',
+    isSection: false,
+    hasPlayerCount: false,
   },
   {
     label: 'Réglages',
