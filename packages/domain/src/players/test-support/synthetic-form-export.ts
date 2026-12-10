@@ -44,8 +44,8 @@ const FIRST_NAMES = [
   'Lou',
 ];
 const SPECIAL_LAST_NAMES = new Map([
-  [3, 'Plusquellec '],
-  [5, 'Tohier 1'],
+  [3, 'Kerdraon '],
+  [5, 'Lemoign 1'],
   [7, 'MARTEL'],
   [9, 'Le Gal'],
 ]);

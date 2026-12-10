@@ -96,8 +96,8 @@ describe('synthetic form export, end to end', () => {
       hasDifferentBrackets: false,
     });
     expect(result.rows.every((row) => row.bracketNames.length === 1)).toBe(true);
-    expect(result.rows.map((row) => row.lastName)).toContain('Plusquellec');
-    expect(result.rows.map((row) => row.lastName)).toContain('Tohier 1');
+    expect(result.rows.map((row) => row.lastName)).toContain('Kerdraon');
+    expect(result.rows.map((row) => row.lastName)).toContain('Lemoign 1');
     expect(result.rows.map((row) => row.lastName)).toContain('Le Gal');
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain('example.invalid');
