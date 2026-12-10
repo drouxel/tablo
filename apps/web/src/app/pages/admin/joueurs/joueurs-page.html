@@ -165,7 +165,7 @@
     (closed)="closeDialog()"
   />
   } @case ('import') {
-  <app-players-import-dialog (closed)="closeDialog()" />
+  <app-players-import-dialog [tournamentId]="tournamentId()" (closed)="closeDialog()" />
   } @case ('registrations') { @if (dialogPlayer(); as player) {
   <app-player-registrations-dialog [player]="player" (closed)="closeDialog()" />
   } } @case ('status') { @if (dialogPlayer(); as player) {

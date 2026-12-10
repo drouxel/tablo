@@ -1,8 +1,8 @@
 import {
   buildPlayerKey,
-  parsePlayerCsv,
   planPlayerImport,
   type PlayerImportPlan,
+  type PlayerImportRow,
 } from '@tablo/domain';
 import { PlayerImportRejectedError } from '../errors';
 import type {
@@ -25,17 +25,18 @@ export interface ImportPlayersDependencies {
 }
 
 /**
- * Importe un fichier `Nom;Prenom;Niveau;Tableaux` : tout ou rien. Lève `PlayerImportRejectedError` avec
- * les erreurs par ligne ; les conflits de politique multi-tableaux sont acceptés si `shouldForcePolicyConflicts`.
+ * Importe des lignes d'inscription (issues d'un fichier ou d'un export de formulaire) : tout ou rien.
+ * Lève `PlayerImportRejectedError` avec les erreurs par ligne du fichier d'origine ; les conflits de politique
+ * multi-tableaux sont acceptés si `shouldForcePolicyConflicts`.
  */
 export function importPlayers(
   dependencies: ImportPlayersDependencies,
   tournamentId: string,
-  csv: string,
+  rows: readonly PlayerImportRow[],
   shouldForcePolicyConflicts: boolean,
 ): Promise<PlayerImportResult> {
   return dependencies.unitOfWork.execute(tournamentId, async (repositories) => {
-    const plan = await planImport(repositories, tournamentId, csv, shouldForcePolicyConflicts);
+    const plan = await planImport(repositories, tournamentId, rows, shouldForcePolicyConflicts);
     if (plan.errors.length > 0) {
       throw new PlayerImportRejectedError(plan.errors, plan.hasOnlyForceableErrors);
     }
@@ -54,7 +55,7 @@ export function importPlayers(
 async function planImport(
   repositories: CompetitionRepositories,
   tournamentId: string,
-  csv: string,
+  rows: readonly PlayerImportRow[],
   shouldForcePolicyConflicts: boolean,
 ): Promise<PlayerImportPlan> {
   const tournament = await repositories.tournaments.findById(tournamentId);
@@ -62,7 +63,7 @@ async function planImport(
     throw new TournamentNotFoundError(tournamentId);
   }
   const existingPlayers = await repositories.players.listByTournament(tournamentId);
-  return planPlayerImport(parsePlayerCsv(csv), {
+  return planPlayerImport(rows, {
     policy: tournament.multiBracketPolicy,
     brackets: await repositories.brackets.listByTournament(tournamentId),
     existingPlayerKeys: new Set(

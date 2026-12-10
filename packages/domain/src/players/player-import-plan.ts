@@ -2,7 +2,7 @@ import { buildBracketNameKey } from '../brackets/bracket-configuration';
 import { findRegistrationConflict, type RegistrableBracket } from '../brackets/registration-policy';
 import type { BracketStatus } from '../brackets/bracket-configuration';
 import type { MultiBracketPolicy } from '../tournaments/tournament-configuration';
-import type { CsvParseResult, CsvPlayerRow, CsvSyntaxErrorCode } from './player-csv';
+import type { PlayerImportRow } from './form-import-types';
 import { buildPlayerKey } from './player-rules';
 
 export interface ImportableBracket extends RegistrableBracket {
@@ -11,7 +11,6 @@ export interface ImportableBracket extends RegistrableBracket {
 }
 
 export type ImportLineErrorCode =
-  | CsvSyntaxErrorCode
   | 'UNKNOWN_BRACKET'
   | 'BRACKET_NOT_OPEN'
   | 'DUPLICATE_IN_FILE'
@@ -47,12 +46,12 @@ export interface PlayerImportContext {
 }
 
 /**
- * Valide un fichier déjà lu : tableaux connus et ouverts, joueurs ni en double ni déjà inscrits au tournoi,
+ * Valide des lignes déjà structurées : tableaux connus et ouverts, joueurs ni en double ni déjà inscrits au tournoi,
  * politique multi-tableaux respectée (sauf si le juge-arbitre force). L'import est tout ou rien :
  * le plan ne contient des joueurs à créer que si `errors` est vide.
  */
 export function planPlayerImport(
-  parsedFile: CsvParseResult,
+  rows: readonly PlayerImportRow[],
   context: PlayerImportContext,
 ): PlayerImportPlan {
   const bracketsByNameKey = new Map(
@@ -60,13 +59,9 @@ export function planPlayerImport(
   );
   const seenPlayerKeys = new Set<string>();
   const players: PlannedPlayer[] = [];
-  const errors: ImportLineError[] = parsedFile.errors.map((error) => ({
-    lineNumber: error.lineNumber,
-    code: error.code,
-    detail: null,
-  }));
+  const errors: ImportLineError[] = [];
 
-  for (const row of parsedFile.rows) {
+  for (const row of rows) {
     const rowErrors = findRowErrors(row, context, seenPlayerKeys);
     const resolution = resolveBrackets(row, bracketsByNameKey, context);
     errors.push(...rowErrors, ...resolution.errors);
@@ -82,7 +77,7 @@ export function planPlayerImport(
 }
 
 function findRowErrors(
-  row: CsvPlayerRow,
+  row: PlayerImportRow,
   context: PlayerImportContext,
   seenPlayerKeys: Set<string>,
 ): ImportLineError[] {
@@ -98,7 +93,7 @@ function findRowErrors(
 }
 
 function resolveBrackets(
-  row: CsvPlayerRow,
+  row: PlayerImportRow,
   bracketsByNameKey: ReadonlyMap<string, ImportableBracket>,
   context: PlayerImportContext,
 ): { bracketIds: string[]; errors: ImportLineError[] } {
@@ -136,7 +131,7 @@ function findBracketError(
   return conflict === null ? null : { lineNumber, code: 'POLICY_CONFLICT', detail: conflict.kind };
 }
 
-function toPlannedPlayer(row: CsvPlayerRow, bracketIds: readonly string[]): PlannedPlayer {
+function toPlannedPlayer(row: PlayerImportRow, bracketIds: readonly string[]): PlannedPlayer {
   return {
     lineNumber: row.lineNumber,
     lastName: row.lastName,

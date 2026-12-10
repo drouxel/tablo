@@ -57,10 +57,13 @@ function registerPlayerCollectionRoutes(
   });
 
   adminScope.post(buildAdminPlayersImportPath(':tournamentId'), async (request) => {
-    const { csv, shouldForcePolicyConflicts } = parseBody(importPlayersRequestSchema, request.body);
+    const { rows, shouldForcePolicyConflicts } = parseBody(
+      importPlayersRequestSchema,
+      request.body,
+    );
     return useCases.importPlayers(
       tournamentIdOf(request),
-      csv,
+      rows,
       shouldForcePolicyConflicts ?? false,
     );
   });

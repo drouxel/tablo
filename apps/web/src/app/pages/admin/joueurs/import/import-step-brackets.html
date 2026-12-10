@@ -1,0 +1,75 @@
+<p class="hint">
+  Les graphies proches d'une même colonne sont regroupées. Choisissez le tableau de chaque groupe,
+  ou « Ne pas inscrire ».
+</p>
+@if (store.openBracketNames().length === 0) {
+<app-alert tone="warning">
+  Aucun tableau n'est ouvert aux inscriptions.
+  <a
+    class="create-link"
+    [routerLink]="['/t', tournamentId(), 'admin', 'tableaux', 'nouveau']"
+    (click)="createBracketRequested.emit()"
+    >Créer un tableau</a
+  >
+  ou choisissez « Ne pas inscrire ».
+</app-alert>
+}
+<div class="table-wrap">
+  <table class="groups">
+    <caption class="visually-hidden">
+      Valeurs de la colonne Tableau
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Valeur du fichier</th>
+        <th scope="col">Inscriptions</th>
+        <th scope="col">Tableau</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (group of store.bracketGroups(); track group.key) {
+      <tr>
+        <th scope="row">
+          <span class="label">{{ group.label }}</span>
+          @if (group.rawValues.length > 1) {
+          <span class="spellings">Graphies regroupées : {{ group.rawValues.join(', ') }}</span>
+          }
+        </th>
+        <td data-label="Inscriptions">{{ group.cellCount }}</td>
+        <td data-label="Tableau">
+          <label class="visually-hidden" [for]="'import-bracket-' + $index">
+            Tableau pour {{ group.label }}
+          </label>
+          <select
+            class="input"
+            [id]="'import-bracket-' + $index"
+            (change)="choose(group.key, $event)"
+          >
+            <option value="" disabled [selected]="selectedValue(group.key) === undefined">
+              Choisir un tableau…
+            </option>
+            @for (name of store.openBracketNames(); track name) {
+            <option [value]="name" [selected]="selectedValue(group.key) === name">
+              {{ name }}
+            </option>
+            }
+            <option
+              [value]="noRegistrationValue"
+              [selected]="selectedValue(group.key) === noRegistrationValue"
+            >
+              Ne pas inscrire
+            </option>
+          </select>
+        </td>
+      </tr>
+      } @empty {
+      <tr>
+        <td colspan="3" class="empty">Aucune valeur dans la colonne Tableau.</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (!store.areBracketsResolved()) {
+<p class="hint" role="status">Choisissez un tableau pour chaque groupe avant de continuer.</p>
+}

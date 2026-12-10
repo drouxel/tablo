@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlayerCsv } from './player-csv';
+import type { PlayerImportRow } from './form-import-types';
 import {
   planPlayerImport,
   type ImportableBracket,
@@ -15,8 +15,27 @@ const BRACKETS: ImportableBracket[] = [
   { id: 'closed', name: 'Vétérans', exclusiveGroup: null, status: 'ACTIF' },
 ];
 
+function toRows(text: string): PlayerImportRow[] {
+  return text
+    .split('\n')
+    .filter((line) => line.length > 0)
+    .map((line, index) => {
+      const [lastName = '', firstName = '', rating = '0', brackets = ''] = line.split(';');
+      return {
+        lineNumber: index + 1,
+        lastName,
+        firstName,
+        rating: Number(rating),
+        bracketNames: brackets
+          .split(',')
+          .map((name) => name.trim())
+          .filter((name) => name.length > 0),
+      };
+    });
+}
+
 function plan(csv: string, overrides: Partial<PlayerImportContext> = {}) {
-  return planPlayerImport(parsePlayerCsv(csv), {
+  return planPlayerImport(toRows(csv), {
     policy: { kind: 'UNLIMITED' },
     brackets: BRACKETS,
     existingPlayerKeys: new Set(),
@@ -44,14 +63,6 @@ describe('planPlayerImport', () => {
 
   it('joins a bracket listed twice only once', () => {
     expect(plan('Martin;Lucas;1;Dames, dames').players[0]?.bracketIds).toEqual(['dames']);
-  });
-
-  it('reports syntax errors and plans nobody', () => {
-    const result = plan('Martin;Lucas;oops;Dames\nDupont;Léa;5;Dames');
-
-    expect(result.players).toEqual([]);
-    expect(result.errors).toEqual([{ lineNumber: 1, code: 'RATING_INVALID', detail: null }]);
-    expect(result.hasOnlyForceableErrors).toBe(false);
   });
 
   it('reports an unknown bracket and a bracket that is no longer open', () => {

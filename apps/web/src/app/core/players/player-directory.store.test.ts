@@ -211,13 +211,12 @@ describe('PlayerDirectoryStore', () => {
       expect(store.playersById().get(player.id)?.bracketIds).toHaveLength(2);
     });
 
-    it('imports a file then reloads the list', async () => {
+    const ROW = { lineNumber: 7, lastName: 'Martin', firstName: 'Lucas', rating: 12 };
+
+    it('imports structured rows then reloads the list', async () => {
       addFakeBracket(roster, { name: 'Dames' });
 
-      const result = await store.importCsv(
-        'Nom;Prenom;Niveau;Tableaux\nMartin;Lucas;12;Dames',
-        false,
-      );
+      const result = await store.importRows([{ ...ROW, bracketNames: ['Dames'] }], false);
 
       expect(result).toEqual({
         isOk: true,
@@ -226,17 +225,30 @@ describe('PlayerDirectoryStore', () => {
       expect(store.players().map((player) => player.lastName)).toEqual(['Martin']);
       const importRequest = requests.find((request) => request.path.endsWith('/import'));
       expect(importRequest?.body).toEqual({
-        csv: 'Nom;Prenom;Niveau;Tableaux\nMartin;Lucas;12;Dames',
+        rows: [{ ...ROW, bracketNames: ['Dames'] }],
       });
     });
 
-    it('keeps the list when the import is rejected and forwards the force flag', async () => {
-      const result = await store.importCsv('Martin;Lucas;12;Inconnu', true);
+    it('reports the file line of a rejected row and keeps the list', async () => {
+      const result = await store.importRows([{ ...ROW, bracketNames: ['Inconnu'] }], false);
 
       expect(result).toMatchObject({ isOk: false, failure: { code: 'PLAYER_IMPORT_REJECTED' } });
       expect(store.playerCount()).toBe(0);
-      const importRequest = requests.find((request) => request.path.endsWith('/import'));
-      expect(importRequest?.body).toMatchObject({ shouldForcePolicyConflicts: true });
+      expect(result.isOk ? null : JSON.stringify(result.failure)).toContain('"lineNumber":7');
+    });
+
+    it('forwards the force flag and passes policy conflicts', async () => {
+      roster.importPolicyConflictLineNumber = 7;
+      const rows = [{ ...ROW, bracketNames: [] }];
+
+      const refused = await store.importRows(rows, false);
+      const forced = await store.importRows(rows, true);
+
+      expect(refused).toMatchObject({ isOk: false });
+      expect(forced.isOk).toBe(true);
+      const importRequests = requests.filter((request) => request.path.endsWith('/import'));
+      expect(importRequests.at(-1)?.body).toMatchObject({ shouldForcePolicyConflicts: true });
+      expect(importRequests[0]?.body).not.toHaveProperty('shouldForcePolicyConflicts');
     });
   });
 });

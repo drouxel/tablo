@@ -21,6 +21,7 @@ import {
 } from '@tablo/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
+import { rowsOfCsv } from '../../../test-support/import-rows';
 import { createTestServer, type TestServer } from '../../../test-support/create-test-server';
 
 const POOLS_THEN_BRACKET = {
@@ -99,7 +100,7 @@ describe('competition routes', () => {
       method: 'POST',
       url: buildAdminPlayersImportPath(session.tournamentId),
       headers: session.headers,
-      payload: { csv, shouldForcePolicyConflicts },
+      payload: { rows: rowsOfCsv(csv), shouldForcePolicyConflicts },
     });
   }
 
@@ -369,13 +370,13 @@ describe('competition routes', () => {
 
       const response = await importPlayers(
         session,
-        'Martin;Lucas;1;Seniors M\nDupont;Léa;x;Inconnu',
+        'Martin;Lucas;1;Seniors M\nDupont;Léa;1;Inconnu',
       );
 
       expect(response.statusCode).toBe(422);
       expect(response.json()).toEqual({
         error: 'PLAYER_IMPORT_REJECTED',
-        lineErrors: [{ lineNumber: 2, code: 'RATING_INVALID', detail: null }],
+        lineErrors: [{ lineNumber: 2, code: 'UNKNOWN_BRACKET', detail: 'Inconnu' }],
         hasOnlyForceableErrors: false,
       });
       await expect(listPlayers(session)).resolves.toEqual([]);

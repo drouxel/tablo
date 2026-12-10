@@ -268,3 +268,42 @@ sequenceDiagram
     API->>Domain: computeKnockoutPlacements
     API-->>JA: sections, places uniques ou partagées
 ```
+
+## I. Diagramme de Séquence : Import des Inscriptions depuis un Export de Formulaire
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor JA as Juge-arbitre
+    participant UI as Assistant d'import (web)
+    participant DOM as Domaine (fonctions pures)
+    participant LS as localStorage
+    participant API as API Fastify
+    participant APP as Cas d'usage importPlayers
+
+    JA->>UI: Choisit un fichier CSV ou colle un tableau
+    UI->>DOM: parseDelimitedText (séparateur, guillemets, retours à la ligne)
+    DOM-->>UI: Enregistrements avec numéro de ligne d'origine
+    UI->>LS: Profil mémorisé pour la signature des titres ?
+    alt Profil connu et tableaux résolus
+        LS-->>UI: Rôles de colonnes et choix de tableaux
+    else Nouveau formulaire
+        UI->>DOM: suggestColumnRoles, groupBracketValues
+        DOM-->>UI: Rôles proposés, graphies regroupées par tableau
+        JA->>UI: Valide ou corrige colonnes et tableaux
+    end
+    UI->>DOM: buildFormImport (doublons ignorés, lignes vides, erreurs)
+    DOM-->>UI: Aperçu et lignes prêtes
+    JA->>UI: Écarte éventuellement des lignes puis importe
+    UI->>API: POST /admin/players/import (rows, sans coordonnées)
+    API->>APP: importPlayers(rows)
+    alt Aucune erreur
+        APP-->>API: Joueurs créés, inscriptions
+        API-->>UI: 200
+        UI->>LS: Mémorise la correspondance
+    else Erreurs de ligne
+        APP-->>API: PlayerImportRejectedError (numéros de ligne du fichier)
+        API-->>UI: 422 (erreurs, hasOnlyForceableErrors)
+        UI-->>JA: Erreurs listées, forçage proposé si seule la politique est en cause
+    end
+```

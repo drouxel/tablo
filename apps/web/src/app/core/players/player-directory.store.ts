@@ -6,6 +6,7 @@ import type {
   Player,
   UpdatePlayerRequest,
 } from '@tablo/contracts';
+import type { PlayerImportRow } from '@tablo/domain';
 import type { ApiFailure, ApiResult } from '../api/api-failure';
 import { describeGenericFailure } from '../api/api-failure.helper';
 import { type PlayerGlobalStatus, sortPlayersByName } from './player-display.helper';
@@ -110,16 +111,25 @@ export class PlayerDirectoryStore {
     );
   }
 
-  /** Envoie le CSV ; après un import réussi, la liste est rechargée avec les joueurs créés. */
-  async importCsv(
-    csv: string,
+  /** Envoie les lignes structurées ; après un import réussi, la liste est rechargée avec les joueurs créés. */
+  async importRows(
+    rows: readonly PlayerImportRow[],
     shouldForcePolicyConflicts: boolean,
   ): Promise<ApiResult<ImportPlayersResponse>> {
+    const importedRows = rows.map((row) => ({
+      lineNumber: row.lineNumber,
+      lastName: row.lastName,
+      firstName: row.firstName,
+      rating: row.rating,
+      bracketNames: [...row.bracketNames],
+    }));
     const result = await this.execute(
       (tournamentId) =>
-        this.api.importCsv(
+        this.api.importRows(
           tournamentId,
-          shouldForcePolicyConflicts ? { csv, shouldForcePolicyConflicts } : { csv },
+          shouldForcePolicyConflicts
+            ? { rows: importedRows, shouldForcePolicyConflicts }
+            : { rows: importedRows },
         ),
       () => undefined,
     );

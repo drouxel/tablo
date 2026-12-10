@@ -1,3 +1,4 @@
+import type { PlayerImportRow } from '@tablo/domain';
 import { describe, expect, it } from 'vitest';
 import { TournamentNotFoundError } from '../../tournaments/errors';
 import { PlayerImportRejectedError } from '../errors';
@@ -5,12 +6,27 @@ import { addBracket, createCompetitionContext } from '../testing/competition-con
 import { importPlayers } from './import-players';
 import { listPlayers } from './player-use-cases';
 
+function row(
+  lineNumber: number,
+  lastName: string,
+  firstName: string,
+  rating: number,
+  ...bracketNames: string[]
+): PlayerImportRow {
+  return { lineNumber, lastName, firstName, rating, bracketNames };
+}
+
 describe('importPlayers', () => {
   it('fails on an unknown tournament', async () => {
     const context = await createCompetitionContext();
 
     await expect(
-      importPlayers(context.dependencies, 'other-tournament', 'Martin;Lucas;1', false),
+      importPlayers(
+        context.dependencies,
+        'other-tournament',
+        [row(1, 'Martin', 'Lucas', 1)],
+        false,
+      ),
     ).rejects.toThrow(TournamentNotFoundError);
   });
 
@@ -18,10 +34,12 @@ describe('importPlayers', () => {
     const context = await createCompetitionContext();
     const seniors = await addBracket(context, { name: 'Seniors M' });
     const dames = await addBracket(context, { name: 'Dames' });
-    const csv =
-      'Nom;Prenom;Niveau;Tableaux\nMartin;Lucas;1790;Seniors M, Dames\nDupont;Léa;650;Dames';
+    const rows = [
+      row(2, 'Martin', 'Lucas', 1790, 'Seniors M', 'Dames'),
+      row(3, 'Dupont', 'Léa', 650, 'Dames'),
+    ];
 
-    const result = await importPlayers(context.dependencies, context.tournamentId, csv, false);
+    const result = await importPlayers(context.dependencies, context.tournamentId, rows, false);
 
     expect(result).toEqual({ createdPlayerCount: 2, registrationCount: 3 });
     const players = await listPlayers(context.repositories, context.tournamentId);
@@ -40,7 +58,7 @@ describe('importPlayers', () => {
     const rejection = importPlayers(
       context.dependencies,
       context.tournamentId,
-      'Martin;Lucas;1;Seniors M\nDupont;Léa;1;Inconnu',
+      [row(1, 'Martin', 'Lucas', 1, 'Seniors M'), row(2, 'Dupont', 'Léa', 1, 'Inconnu')],
       false,
     );
 
@@ -54,10 +72,20 @@ describe('importPlayers', () => {
 
   it('rejects a player who already exists in the tournament', async () => {
     const context = await createCompetitionContext();
-    await importPlayers(context.dependencies, context.tournamentId, 'Martin;Lucas;1', false);
+    await importPlayers(
+      context.dependencies,
+      context.tournamentId,
+      [row(1, 'Martin', 'Lucas', 1)],
+      false,
+    );
 
     await expect(
-      importPlayers(context.dependencies, context.tournamentId, 'martin;LUCAS;5', false),
+      importPlayers(
+        context.dependencies,
+        context.tournamentId,
+        [row(1, 'martin', 'LUCAS', 5)],
+        false,
+      ),
     ).rejects.toMatchObject({ lineErrors: [{ code: 'PLAYER_ALREADY_EXISTS' }] });
   });
 
@@ -65,10 +93,10 @@ describe('importPlayers', () => {
     const context = await createCompetitionContext({ kind: 'MAX_N', maximumBracketsPerPlayer: 1 });
     await addBracket(context, { name: 'Tableau A' });
     await addBracket(context, { name: 'Tableau B' });
-    const csv = 'Martin;Lucas;1;Tableau A, Tableau B';
+    const rows = [row(1, 'Martin', 'Lucas', 1, 'Tableau A', 'Tableau B')];
 
-    const rejection = importPlayers(context.dependencies, context.tournamentId, csv, false);
-    const forced = await importPlayers(context.dependencies, context.tournamentId, csv, true);
+    const rejection = importPlayers(context.dependencies, context.tournamentId, rows, false);
+    const forced = await importPlayers(context.dependencies, context.tournamentId, rows, true);
 
     await expect(rejection).rejects.toMatchObject({ hasOnlyForceableErrors: true });
     expect(forced).toEqual({ createdPlayerCount: 1, registrationCount: 2 });

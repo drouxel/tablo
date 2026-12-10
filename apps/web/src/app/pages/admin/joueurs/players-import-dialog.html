@@ -1,4 +1,5 @@
-<app-modal heading="Importer un CSV" (closeRequested)="closed.emit()">
+<app-modal heading="Importer des inscriptions" [isWide]="true" (closeRequested)="closed.emit()">
+  <p class="visually-hidden" aria-live="polite">{{ stepAnnouncement() }}</p>
   @if (successSummary(); as summary) {
   <app-alert tone="success">{{ summary }}</app-alert>
   <p class="hint">Les poules des tableaux concernés sont à générer à nouveau.</p>
@@ -8,64 +9,90 @@
     </button>
   </div>
   } @else {
+  <header class="step-header">
+    <p class="step-indicator">Étape {{ store.stepNumber() }} sur {{ store.steps().length }}</p>
+    <h3 class="step-title" tabindex="-1" data-step-heading>{{ stepTitle() }}</h3>
+  </header>
+  @if (store.hasSkippedMapping()) {
   <p class="hint">
-    Colonnes : <code>Nom;Prenom;Niveau;Tableaux</code>. L'en-tête est facultatif. Séparez les noms
-    de tableaux par des virgules. Aucun joueur n'est créé si une ligne est refusée.
+    La correspondance des colonnes a été reconnue.
+    <button type="button" class="link-button" (click)="store.editMapping()">
+      Modifier la correspondance
+    </button>
   </p>
-  <div class="file-field">
-    <label class="label" for="import-file">Fichier CSV</label>
-    <input
-      class="input"
-      id="import-file"
-      type="file"
-      accept=".csv,text/csv,text/plain"
-      (change)="chooseFile($event)"
-    />
-  </div>
-  @if (preview(); as csv) {
-  <p class="preview">
-    <strong>{{ csv.fileName }}</strong> · {{ formatCountLabel(csv.lineCount, 'ligne', 'lignes') }}
-    @if (csv.hasHeader) { · en-tête ignoré }
-  </p>
-  } @if (failureMessage(); as message) {
+  } @switch (store.step()) { @case ('source') {
+  <app-import-step-source />
+  } @case ('columns') {
+  <app-import-step-columns />
+  } @case ('brackets') {
+  <app-import-step-brackets
+    [tournamentId]="tournamentId()"
+    (createBracketRequested)="closed.emit()"
+  />
+  } @case ('preview') {
+  <app-import-step-preview [counters]="summaryCounters()" />
+  } } @if (failureMessage(); as message) {
   <app-alert>{{ message }}</app-alert>
   } @if (rejection(); as rejected) {
   <app-alert>
-    Import refusé : aucun joueur n'a été créé. {{ formatCountLabel(rejected.lineErrors.length,
-    'erreur', 'erreurs') }}.
+    Import refusé par le serveur : aucun joueur n'a été créé. {{
+    formatCountLabel(rejected.lineErrors.length, 'erreur', 'erreurs') }}.
   </app-alert>
   <ol class="line-errors" aria-label="Erreurs par ligne">
     @for (lineError of rejected.lineErrors; track $index) {
     <li class="line-error">
       <span class="line-number">Ligne {{ lineError.lineNumber }}</span>
-      <span>{{ describeImportLineError(lineError) }}</span>
+      <span>
+        @if (store.playerNameByLine().get(lineError.lineNumber); as name) {
+        <strong>{{ name }}</strong>
+        · } {{ describeImportLineError(lineError) }}
+      </span>
     </li>
     }
   </ol>
   }
   <div class="actions">
-    <button type="button" class="button button-secondary" (click)="closed.emit()">Annuler</button>
-    @if (rejection()?.hasOnlyForceableErrors) {
+    <button type="button" class="button button-ghost" (click)="closed.emit()">Annuler</button>
+    @if (store.stepNumber() > 1) {
     <button
       type="button"
       class="button button-secondary"
-      [disabled]="isSending()"
-      (click)="send(true)"
+      [disabled]="store.isSending()"
+      (click)="store.previous()"
     >
-      Importer malgré les conflits
+      Précédent
+    </button>
+    } @if (store.step() !== 'preview') {
+    <button
+      type="button"
+      class="button button-primary"
+      [disabled]="!store.canGoNext()"
+      (click)="store.next()"
+    >
+      Suivant
+    </button>
+    } @else { @if (rejection()?.hasOnlyForceableErrors) {
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="!store.canSend()"
+      (click)="store.send(true)"
+    >
+      Forcer l'import
     </button>
     }
     <button
       type="button"
       class="button button-primary"
-      [disabled]="preview() === null || isSending()"
-      (click)="send(false)"
+      [disabled]="!store.canSend()"
+      (click)="store.send(false)"
     >
-      @if (isSending()) {
+      @if (store.isSending()) {
       <app-icon [icon]="loaderIcon" [size]="18" class="spinner" />
       }
-      <span>Importer</span>
+      <span>{{ sendLabel() }}</span>
     </button>
+    }
   </div>
   }
 </app-modal>

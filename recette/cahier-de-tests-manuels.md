@@ -1,6 +1,6 @@
 # Tablo — Cahier de tests manuels
 
-Version recette de la tranche 0 à 6 (US 1.1 à 5.2). Chaque cas se joue dans un navigateur, sur la pile locale décrite au chapitre 0. Cocher la colonne **Statut** (`☐` à faire, `✔` conforme, `✘` anomalie, `⊘` non applicable) et noter le numéro de fiche d'anomalie (annexe C).
+Version recette de la tranche 0 à 7 (US 1.1 à 5.2). Chaque cas se joue dans un navigateur, sur la pile locale décrite au chapitre 0. Cocher la colonne **Statut** (`☐` à faire, `✔` conforme, `✘` anomalie, `⊘` non applicable) et noter le numéro de fiche d'anomalie (annexe C).
 
 > Les libellés d'interface entre guillemets sont ceux de l'application au moment de la livraison. Un libellé légèrement différent n'est pas une anomalie ; un comportement différent du résultat attendu en est une.
 
@@ -14,7 +14,7 @@ Version recette de la tranche 0 à 6 (US 1.1 à 5.2). Chaque cas se joue dans un
 | B | Création de tournoi et accès juge-arbitre | 1.1 |
 | C | Réglages et QR codes des tables | 1.1, 1.2 |
 | D | Joueurs et inscriptions | 1.3 |
-| E | Import CSV | 1.3 |
+| E | Import des inscriptions (CSV, export de formulaire) | 1.3 |
 | F | Paramétrage des tableaux | 2.1 |
 | G | Poules : génération, ajustement, classement | 2.2, 2.3 |
 | H | Salle : file d'appel, affectation, conflits | 3.1, 3.2 |
@@ -181,23 +181,60 @@ Précondition : tournoi de recette ; créer au préalable les tableaux « Senior
 
 ---
 
-## E. Import CSV (US 1.3)
+## E. Import des inscriptions : CSV et export de formulaire (US 1.3)
 
-Précondition : les tableaux « Seniors M », « Open », « Loisirs », « Direct », « Egalite », « Round Robin » existent en `Brouillon` selon le fichier importé (créer ceux nécessaires).
+Précondition : les tableaux nécessaires existent en `Brouillon` (créer « Seniors M », « Open », « Loisirs », « Direct », « Egalite », « Round Robin », et pour E-20 à E-33 les trois tableaux « Compétition », « Jeune », « Loisir »). L'assistant d'import comporte quatre étapes : source, colonnes, tableaux, aperçu.
+
+### E.1 Fichiers au format simple (`Nom;Prenom;Niveau;Tableaux`)
 
 | ID | Étapes | Résultat attendu | Statut |
 | :-- | :-- | :-- | :-- |
-| E-01 | Importer `01-joueurs-08-seniors.csv`. | 8 joueurs créés et inscrits à « Seniors M » ; récapitulatif de l'import. | ☐ |
-| E-02 | Importer `05-import-avec-erreurs.csv`. | Import **refusé en entier** : aucune création ; erreurs listées par **numéro de ligne** (prénom manquant, niveau non numérique, tableau inconnu, doublon dans le fichier). | ☐ |
-| E-03 | Corriger le fichier (supprimer les lignes en erreur) et réimporter. | Import accepté. | ☐ |
-| E-04 | Réimporter `01-joueurs-08-seniors.csv` une seconde fois. | Refus : joueurs déjà présents dans le tournoi, par ligne. | ☐ |
-| E-05 | Importer `06-joueurs-windows-1252.csv` (Windows-1252). | Accents corrects (Éluard, Élodie, Lefèvre, Noël…) ; aucun caractère `�`. | ☐ |
-| E-06 | Importer `08-joueurs-sans-niveau-ni-entete.csv` (sans en-tête ni niveau ni tableau). | Joueurs créés avec niveau 0, sans inscription. | ☐ |
-| E-07 | Politique « Maximum N = 1 » ; importer `09-joueurs-multi-tableaux.csv` (3 joueurs dans deux tableaux). | Seules des violations de politique : l'import est refusé mais **forçable** ; « forcer » crée les joueurs et inscriptions. | ☐ |
-| E-08 | Importer un fichier dont un tableau cible est `Actif`. | Refus pour les lignes concernées (« déjà lancé »). | ☐ |
-| E-09 | Importer un fichier vide, puis un fichier non CSV (image renommée). | Message d'erreur compréhensible, aucun plantage. | ☐ |
-| E-10 | Importer 200 lignes (dupliquer le jeu 02 avec noms différents, script annexe B). | Import accepté en quelques secondes. | ☐ |
+| E-01 | Joueurs → « Importer un CSV » → fichier `01-joueurs-08-seniors.csv`. | Séparateur « point-virgule » détecté, en-tête détecté, colonnes reconnues automatiquement (Nom, Prénom, Niveau, Tableau) et tableau « Seniors M » associé d'office : l'assistant arrive directement sur l'aperçu (`8 joueurs à importer, 8 inscriptions`). Import : 8 joueurs créés et inscrits. | ☐ |
+| E-02 | Fichier `05-import-avec-erreurs.csv`. | Colonnes reconnues ; étape Tableaux : le groupe « Inexistant » exige un choix (tableau existant ou « Ne pas inscrire »). Aperçu : « Sansprenom » en erreur (prénom manquant), « Niveau » en erreur (niveau invalide), le second « Valide Jean » signalé comme **doublon de la ligne 2 — ignoré**. Le bouton d'import reste désactivé tant qu'une ligne est en erreur. | ☐ |
+| E-03 | Écarter les deux lignes en erreur (case de la ligne) puis importer. | Le compteur passe à « 2 joueurs à importer » ; import accepté ; les joueurs créés sont « Valide Jean » (une seule fois) et « TableauInconnu Paul » (sans tableau si « Ne pas inscrire »). | ☐ |
+| E-04 | Réimporter `01-joueurs-08-seniors.csv`. | Refus par le serveur : joueurs déjà présents dans le tournoi, listés par **numéro de ligne du fichier** ; aucun doublon créé. | ☐ |
+| E-05 | Importer `06-joueurs-windows-1252.csv`. | Accents corrects (Éluard, Élodie, Lefèvre, Noël…) ; aucun caractère `�`. | ☐ |
+| E-06 | Importer `08-joueurs-sans-niveau-ni-entete.csv` (sans en-tête). | Case « La première ligne contient les titres » décochée par défaut ; colonnes proposées par position (Nom, Prénom) ; joueurs créés avec niveau 0 et sans inscription. | ☐ |
+| E-07 | Politique « Maximum N = 1 » ; importer `09-joueurs-multi-tableaux.csv` (3 joueurs dans deux tableaux). | Refus par le serveur avec violations de politique **forçables** ; « Forcer l'import » crée les joueurs et inscriptions. | ☐ |
+| E-08 | Importer un fichier dont un tableau cible est `Actif`. | Erreurs de ligne (« tableau déjà lancé »). | ☐ |
+| E-09 | Importer un fichier vide, puis un fichier non CSV (image renommée). | Message clair (« aucune ligne à importer » / fichier illisible), aucun plantage. | ☐ |
+| E-10 | Importer 200 lignes (dupliquer le jeu 02 avec noms différents). | Aperçu et import acceptés en quelques secondes. | ☐ |
 | E-11 | Fichier avec noms accentués et apostrophes `D'Artagnan;Étienne`. | Importés correctement. | ☐ |
+
+### E.2 Export d'un formulaire Google Forms (`10-export-google-forms-synthetique.csv`)
+
+Ce fichier reproduit les défauts d'un vrai export (données fictives) : séparateur virgule, colonnes Horodateur / Téléphone / Courriel / Présent et deux colonnes vides, des lignes saisies à la main sans horodateur, une ligne vide, un doublon, valeurs de « Tableau » en plusieurs graphies (`Compétition`, `Competition`, `Compétiton`, `compétiton`, `Compétion `, `loisir`, `loisir `).
+
+| ID | Étapes | Résultat attendu | Statut |
+| :-- | :-- | :-- | :-- |
+| E-20 | Importer le fichier. | Séparateur « virgule » détecté, en-tête détecté, 63 lignes de données. | ☐ |
+| E-21 | Étape Colonnes. | Nom → Nom, Prénom → Prénom, Tableau → Tableau(x) ; **Horodateur, Téléphone, Courriel, Présent et les deux colonnes vides → Ignorer**, avec la mention que les coordonnées ne sont jamais importées. | ☐ |
+| E-22 | Changer « Nom » en « Ignorer » puis continuer. | Refus : un nom est obligatoire ; message explicite. Remettre « Nom ». | ☐ |
+| E-23 | Étape Tableaux. | **3 groupes** seulement : « Compétition » (17 inscriptions, graphies regroupées listées), « Loisir » (33) et « Jeune » (12) ; chacun présélectionné sur le tableau de même nom. | ☐ |
+| E-24 | Sans tableau « Compétition » existant dans le tournoi. | Le groupe n'a pas de suggestion ; avertissement avec lien « Créer un tableau » ; choix possible : un autre tableau ou « Ne pas inscrire ». | ☐ |
+| E-25 | Aperçu. | 61 joueurs à importer et 61 inscriptions ; 1 ligne vide ignorée ; **1 doublon ignoré** (« Doublon de la ligne X — ignoré ») ; aucune erreur ; lignes en anomalie filtrables. | ☐ |
+| E-26 | Vérifier la ligne dont la colonne Présent vaut `<oui` ou est vide. | Aucun effet : la colonne est ignorée, les deux joueurs sont importés. | ☐ |
+| E-27 | Importer. | Joueurs créés au statut **Présent**, inscrits au bon tableau, **sans aucune donnée de contact** (vérifier dans la liste des joueurs et dans la réponse réseau : pas de téléphone ni courriel). | ☐ |
+| E-28 | Joueurs → contrôle de présence le jour J : passer quelques joueurs en `Absent`. | Le pointage se fait dans l'application (liste des joueurs) ; ils sont exclus de la génération des poules. | ☐ |
+| E-29 | Réimporter un second export du **même formulaire**. | La correspondance des colonnes et des tableaux est restaurée : l'assistant saute à l'aperçu avec le lien « Modifier la correspondance ». | ☐ |
+| E-30 | Vider les données du site du navigateur puis réimporter. | L'assistant redemande la correspondance (mémoire perdue) sans erreur. | ☐ |
+| E-31 | Écarter une ligne dans l'aperçu puis la réintégrer. | Compteurs recalculés à chaque action. | ☐ |
+| E-32 | Doublon dont l'autre ligne inscrivait à un tableau différent (modifier le fichier : même personne en « Jeune » puis en « Loisir »). | Le second est ignoré avec la mention « tableaux différents » ; vérifier l'inscription finale (seulement celle de la première ligne). | ☐ |
+| E-33 | Même fichier réimporté après un premier import réussi. | Refus du serveur : tous les joueurs existent déjà, erreurs par ligne du fichier d'origine. | ☐ |
+
+### E.3 Autres structures de formulaire
+
+| ID | Étapes | Résultat attendu | Statut |
+| :-- | :-- | :-- | :-- |
+| E-40 | Copier-coller depuis Google Sheets : ouvrir le fichier dans un tableur, sélectionner les cellules, copier, coller dans la zone de texte de l'assistant. | Séparateur « tabulation » détecté ; même résultat que l'import du fichier. | ☐ |
+| E-41 | Fichier avec une seule colonne « Nom complet » (« Léa Martin »). | Rôle « Nom complet » proposé ; choix « Prénom puis nom » ou « Nom puis prénom » ; découpage au premier espace, vérifiable dans l'aperçu. | ☐ |
+| E-42 | Cellule contenant plusieurs tableaux (`Open, Loisirs` ou `Open; Loisirs`). | Deux inscriptions par ligne ; groupes de valeurs distincts. | ☐ |
+| E-43 | Colonne « Niveau » avec `1 200`, `1200,5`, `abc`, vide. | 1200 ; 1200 ; erreur de ligne ; 0. | ☐ |
+| E-44 | Fichier avec guillemets et virgules dans une cellule (`"Dupont, Jean"`), et un retour à la ligne dans une cellule. | Cellule lue en entier ; ligne unique dans l'aperçu avec le bon numéro de ligne. | ☐ |
+| E-45 | Intitulés de colonnes différents (« Nom de famille », « First name », « Catégorie », « Classement »). | Rôles proposés correctement ; sinon sélection manuelle possible. | ☐ |
+| E-46 | Fichier sans colonne tableau. | Étape Tableaux ignorée ; joueurs créés sans inscription. | ☐ |
+| E-47 | Fermer l'assistant (Échap) à chaque étape. | Aucun import partiel ; rouvrir recommence à l'étape Source. | ☐ |
+| E-48 | Navigation clavier et lecteur d'écran dans l'assistant. | Indicateur « Étape n sur 4 » annoncé, focus placé à chaque changement d'étape, tableaux avec en-têtes. | ☐ |
 
 ---
 
@@ -626,6 +663,7 @@ Précondition : arbre à 4 (jeu 01) : Demi-finale 1 et 2 jouées, Finale jouée.
 | `07-joueurs-06-poule-unique.csv` | 6 joueurs, tableau « Round Robin » | G-28, N-06 |
 | `08-joueurs-sans-niveau-ni-entete.csv` | 6 lignes `Nom;Prenom` sans en-tête | E-06 |
 | `09-joueurs-multi-tableaux.csv` | 6 joueurs dont 3 dans « Open » et « Loisirs » | E-07, D-12 |
+| `10-export-google-forms-synthetique.csv` | Export de formulaire fictif : 63 lignes, virgule, graphies multiples, doublon, ligne vide, coordonnées | E.2 |
 
 Joueurs du jeu 01 (tête de série → joueur) : 1 Martin Léa · 2 Bernard Nathan · 3 Dubois Jade · 4 Thomas Maël · 5 Robert Emma · 6 Richard Adam · 7 Petit Alice · 8 Durand Enzo.
 Joueurs du jeu 03 : 1 Martin Léa · 2 Bernard Nathan · 3 Dubois Jade · 4 Thomas Maël · 5 Robert Emma · 6 Richard Adam · 7 Petit Alice · 8 Durand Enzo · 9 Leroy Anna · 10 Moreau Jules · 11 Simon Sarah.
@@ -676,7 +714,7 @@ TOKEN=$(curl -s -X POST $BASE/api/t/$TID/admin/login -H 'content-type: applicati
 | B Création | 18 | | | | |
 | C Réglages / QR | 9 | | | | |
 | D Joueurs | 20 | | | | |
-| E Import | 11 | | | | |
+| E Import | 34 | | | | |
 | F Tableaux | 13 | | | | |
 | G Poules | 22 | | | | |
 | H Salle | 20 | | | | |

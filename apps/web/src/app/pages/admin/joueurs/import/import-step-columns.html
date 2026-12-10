@@ -1,0 +1,77 @@
+<p class="hint">
+  Indiquez ce que contient chaque colonne. Les téléphones, courriels, horodateurs et confirmations
+  de présence se laissent sur « Ignorer » : les coordonnées ne sont jamais importées.
+</p>
+<div class="table-wrap">
+  <table class="columns">
+    <caption class="visually-hidden">
+      Colonnes du fichier
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Colonne</th>
+        <th scope="col">Exemples de valeurs</th>
+        <th scope="col">Contenu</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (column of store.columns(); track column.index) {
+      <tr>
+        <th scope="row">{{ column.title }}</th>
+        <td data-label="Exemples">
+          @for (sample of column.samples; track sample) {
+          <span class="sample">{{ sample }}</span>
+          } @empty {
+          <span class="empty">Aucune valeur</span>
+          }
+        </td>
+        <td data-label="Contenu">
+          <label class="visually-hidden" [for]="'import-role-' + column.index">
+            Contenu de la colonne {{ column.title }}
+          </label>
+          <select
+            class="input"
+            [id]="'import-role-' + column.index"
+            (change)="changeRole(column.index, $event)"
+          >
+            @for (option of roleOptions; track option.role) {
+            <option
+              [value]="option.role"
+              [selected]="store.columnRoles()[column.index] === option.role"
+            >
+              {{ option.label }}
+            </option>
+            }
+          </select>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (hasFullName()) {
+<fieldset class="order">
+  <legend class="legend">Ordre du nom complet</legend>
+  <label class="check">
+    <input
+      type="radio"
+      name="import-full-name-order"
+      [checked]="store.fullNameOrder() === 'FIRST_THEN_LAST'"
+      (change)="changeOrder('FIRST_THEN_LAST')"
+    />
+    <span>Prénom puis nom</span>
+  </label>
+  <label class="check">
+    <input
+      type="radio"
+      id="import-order-last-first"
+      name="import-full-name-order"
+      [checked]="store.fullNameOrder() === 'LAST_THEN_FIRST'"
+      (change)="changeOrder('LAST_THEN_FIRST')"
+    />
+    <span>Nom puis prénom</span>
+  </label>
+</fieldset>
+} @if (store.columnIssue(); as issue) {
+<app-alert>{{ issue }}</app-alert>
+}

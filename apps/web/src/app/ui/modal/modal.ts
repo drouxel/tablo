@@ -30,6 +30,7 @@ let nextModalIdentifier = 0;
 })
 export class Modal implements OnDestroy {
   readonly heading = input.required<string>();
+  readonly isWide = input(false);
   readonly closeRequested = output();
 
   protected readonly xIcon = XIcon;

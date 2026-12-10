@@ -1,0 +1,43 @@
+<p class="hint">
+  Choisissez l'export de votre formulaire (CSV, TSV ou TXT), ou collez les lignes copiées depuis
+  Google Sheets ou Excel.
+</p>
+<div class="field">
+  <label class="label" for="import-file">Fichier CSV, TSV ou TXT</label>
+  <input
+    class="input"
+    id="import-file"
+    type="file"
+    accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+    (change)="chooseFile($event)"
+  />
+</div>
+<div class="field">
+  <label class="label" for="import-paste">Ou collez un tableau</label>
+  <textarea
+    class="input paste"
+    id="import-paste"
+    rows="5"
+    spellcheck="false"
+    [value]="store.pastedText()"
+    (input)="pasteText($event)"
+  ></textarea>
+</div>
+@if (store.sourceIssue(); as issue) {
+<app-alert>{{ issue }}</app-alert>
+} @if (store.table(); as table) {
+<p class="detected">
+  <strong>{{ store.fileName() ?? 'Texte collé' }}</strong> · séparateur : {{
+  describeDelimiter(table.delimiter) }} · {{ formatCountLabel(store.dataRecordCount(), 'ligne de
+  données', 'lignes de données') }}
+</p>
+<label class="check">
+  <input
+    type="checkbox"
+    id="import-has-header"
+    [checked]="store.hasHeaderRow()"
+    (change)="toggleHeaderRow($event)"
+  />
+  <span>La première ligne contient les titres</span>
+</label>
+}

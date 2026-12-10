@@ -1,0 +1,68 @@
+<ul class="counters" aria-label="Résumé de l'import">
+  @for (counter of counters(); track $index) {
+  <li class="chip">{{ counter }}</li>
+  }
+</ul>
+@if (store.summary(); as summary) { @if (summary.errorCount > 0) {
+<app-alert>
+  Des lignes sont en erreur : écartez-les avec la case « Écarter », ou corrigez le fichier et
+  recommencez. L'import est impossible tant qu'une ligne est en erreur.
+</app-alert>
+} @else if (summary.playerCount === 0) {
+<app-alert tone="warning">Aucun joueur à importer.</app-alert>
+} }
+<div class="filters">
+  <label class="check">
+    <input type="checkbox" id="import-anomalies-only" (change)="toggleAnomalyOnly($event)" />
+    <span>Afficher seulement les anomalies</span>
+  </label>
+  <label class="check">
+    <input type="checkbox" id="import-show-blank" (change)="toggleBlankShown($event)" />
+    <span>Afficher les lignes vides</span>
+  </label>
+</div>
+<div class="table-wrap">
+  <table class="lines">
+    <caption class="visually-hidden">
+      Lignes du fichier
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Ligne</th>
+        <th scope="col">Nom</th>
+        <th scope="col">Prénom</th>
+        <th scope="col">Niveau</th>
+        <th scope="col">Tableaux</th>
+        <th scope="col">État</th>
+        <th scope="col">Écarter</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of visibleLines(); track line.lineNumber) {
+      <tr [attr.data-status]="line.status">
+        <th scope="row" class="number">{{ line.lineNumber }}</th>
+        <td data-label="Nom">{{ line.lastName }}</td>
+        <td data-label="Prénom">{{ line.firstName }}</td>
+        <td class="number" data-label="Niveau">{{ line.status === 'BLANK' ? '' : line.rating }}</td>
+        <td data-label="Tableaux">{{ line.bracketNames.join(', ') }}</td>
+        <td class="state" data-label="État">{{ describeLine(line) }}</td>
+        <td data-label="Écarter">
+          @if (line.status !== 'BLANK') {
+          <input
+            type="checkbox"
+            class="exclude"
+            [attr.aria-label]="'Écarter la ligne ' + line.lineNumber"
+            [checked]="store.excludedLineNumbers().has(line.lineNumber)"
+            (change)="toggleExcluded(line.lineNumber, $event)"
+          />
+          }
+        </td>
+      </tr>
+      } @empty {
+      <tr>
+        <td colspan="7" class="empty">Aucune ligne à afficher.</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>

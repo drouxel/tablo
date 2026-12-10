@@ -113,8 +113,18 @@ export const registrationConflictResponseSchema = object({
 
 export type RegistrationConflictResponse = z.infer<typeof registrationConflictResponseSchema>;
 
+export const importPlayerRowSchema = object({
+  lineNumber: int(),
+  lastName: string(),
+  firstName: string(),
+  rating: int(),
+  bracketNames: array(string()),
+});
+
+export type ImportPlayerRow = z.infer<typeof importPlayerRowSchema>;
+
 export const importPlayersRequestSchema = object({
-  csv: string(),
+  rows: array(importPlayerRowSchema),
   shouldForcePolicyConflicts: optional(boolean()),
 });
 

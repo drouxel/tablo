@@ -94,7 +94,7 @@ export class PlayerApiService {
     );
   }
 
-  importCsv(
+  importRows(
     tournamentId: string,
     request: ImportPlayersRequest,
   ): Promise<ApiResult<ImportPlayersResponse>> {

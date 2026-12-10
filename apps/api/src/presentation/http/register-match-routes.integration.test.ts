@@ -23,6 +23,7 @@ import {
 } from '@tablo/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
+import { rowsOfCsv } from '../../../test-support/import-rows';
 import { createTestServer, type TestServer } from '../../../test-support/create-test-server';
 
 const PLAYER_1_WINS = [
@@ -99,11 +100,13 @@ describe('match routes', () => {
       url: buildAdminPlayersImportPath(created.tournamentId),
       headers,
       payload: {
-        csv: [
-          'Nom1;Prenom1;1000;Seniors M',
-          'Nom2;Prenom2;900;Seniors M',
-          'Nom3;Prenom3;800;Seniors M',
-        ].join('\n'),
+        rows: rowsOfCsv(
+          [
+            'Nom1;Prenom1;1000;Seniors M',
+            'Nom2;Prenom2;900;Seniors M',
+            'Nom3;Prenom3;800;Seniors M',
+          ].join('\n'),
+        ),
         shouldForcePolicyConflicts: false,
       },
     });

@@ -6,7 +6,7 @@ import type {
   PlayerRecord,
   PlayerStatusChange,
 } from '@tablo/application';
-import type { BracketConfiguration, PlayerGlobalStatus } from '@tablo/domain';
+import type { BracketConfiguration, PlayerGlobalStatus, PlayerImportRow } from '@tablo/domain';
 
 /** Cas d'usage joueurs et inscriptions, déjà liés à leurs adaptateurs. */
 export interface PlayerUseCases {
@@ -32,7 +32,7 @@ export interface PlayerUseCases {
   ): Promise<PlayerRecord>;
   importPlayers(
     tournamentId: string,
-    csv: string,
+    rows: readonly PlayerImportRow[],
     shouldForcePolicyConflicts: boolean,
   ): Promise<PlayerImportResult>;
 }

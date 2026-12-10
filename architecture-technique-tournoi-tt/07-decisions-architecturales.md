@@ -96,6 +96,7 @@ Statut : `Acceptée` = validée ensemble ; `Proposée` = recommandation à confi
 | 4 | Cycle de vie des matchs en poules : file d'attente, tables, score mobile, validation, correction (livrée) | 3.1, 3.2, 4.1, 4.2 |
 | 5 | Écran live (livrée) | 5.1 |
 | 6 | Barrages, tableaux intégraux, classement final et exports (livrée) | 2.4, 5.2 |
+| 7 | Import des inscriptions depuis un export de formulaire (livrée) | 1.3 |
 
 ## ADR-016 — Direction artistique Tablo et système de design — Acceptée
 * **Décision :** le produit s'appelle **Tablo**. Les packages du monorepo sont publiés sous le scope `@tablo/*` (`@tablo/domain`, `@tablo/application`, `@tablo/contracts`, `@tablo/api`, `@tablo/web`).
@@ -158,6 +159,16 @@ Statut : `Acceptée` = validée ensemble ; `Proposée` = recommandation à confi
 * **Classement :** `GET …/admin/brackets/:id/ranking` et `GET …/admin/rankings`. Une section par arbre (« Tableau principal », « Consolante »), « Non qualifiés » (places partagées après les arbres) ou « Poule » ; les places sont des intervalles (`placeFrom`, `placeTo`). Le classement se recalcule à chaque lecture : une correction se reflète aussitôt.
 * **Exports :** CSV (UTF-8 avec BOM, séparateur `;`) et PDF générés dans le navigateur, sans dépendance ni réseau (écrivain PDF 1.4 maison, polices de base, encodage WinAnsi), par tableau et pour tout le tournoi.
 * **Écran live :** chaque tableau expose ses arbres (`trees`) ; la vue Tableaux les dessine, le carrousel compte une étape par tableau ayant un arbre.
+
+## ADR-023 — Import des inscriptions : adaptateur côté navigateur, API en lignes structurées — Acceptée
+* **Constat :** les inscriptions arrivent par des formulaires (Google Forms). L'export (CSV à virgule, colonnes horodateur, coordonnées, présence, valeurs de tableau saisies à la main sous plusieurs graphies, lignes vides, doublons) ne ressemble pas au format `Nom;Prenom;Niveau;Tableaux` et était rejeté en entier.
+* **Format :** le CSV (ou le texte tabulé d'un copier-coller depuis Google Sheets) reste le format d'entrée. XLSX est écarté (il exigerait une bibliothèque d'archive et n'apporte rien : Forms et Sheets exportent du CSV) ; l'API Google Sheets est écartée (internet et authentification, contraire au fonctionnement hors ligne en gymnase).
+* **Adaptateur dans le navigateur :** fonctions pures du domaine (`parseDelimitedText`, `suggestColumnRoles`, `groupBracketValues`, `buildFormImport`), testées sur un jeu synthétique qui reproduit les défauts d'un vrai export. Étapes de l'assistant : source, correspondance des colonnes, correspondance des valeurs de « tableau », aperçu corrigeable. Séparateur, en-tête et encodage sont détectés (UTF-8, repli Windows-1252) ; les cellules entre guillemets peuvent contenir des retours à la ligne.
+* **Règles métier :** la colonne de présence est ignorée (la présence se contrôle dans l'application, statut du joueur) ; téléphone, courriel et horodateur ne sont jamais lus ni envoyés (minimisation des données) ; deux lignes de même nom et prénom (insensible à la casse, aux accents et aux espaces) donnent un seul joueur : la première est gardée, les suivantes sont signalées, avec une mention quand elles inscrivaient à d'autres tableaux ; les lignes vides sont ignorées ; une ligne peut être écartée dans l'aperçu.
+* **Valeurs de tableau :** regroupées par clé normalisée puis par proximité (distance de Damerau-Levenshtein bornée par la longueur), proposées vers les tableaux existants ; chaque groupe reçoit un choix (tableau existant ou pas d'inscription). L'assistant ne crée pas de tableau : sa configuration sportive relève de l'US 2.1.
+* **Mémoire :** la correspondance est mémorisée dans le navigateur par structure de formulaire (signature des titres de colonnes) : le même formulaire d'une édition à l'autre saute à l'aperçu.
+* **API :** `POST /api/t/:id/admin/players/import` reçoit des lignes structurées (`rows`, avec le numéro de ligne du fichier d'origine) et non plus du texte CSV ; l'import reste « tout ou rien » et les erreurs serveur citent la ligne du fichier. Le lecteur CSV du serveur (`parsePlayerCsv`) est supprimé.
+* **Limites :** pas d'édition de cellule dans l'aperçu (écarter la ligne et corriger dans Joueurs) ; un nom complet est coupé au premier espace ; une cellule multi-tableaux est séparée par virgule ou point-virgule ; pas de colonnes « une par tableau ».
 
 ## Points ouverts
 * Remplacer les valeurs de tokens dérivées par l'export du fichier de design ; vectoriser le logotype depuis Geist Bold.

@@ -270,8 +270,8 @@ function buildPlayerUseCases(
       registerPlayer({ unitOfWork }, tournamentId, playerId, bracketId, shouldForce),
     unregisterPlayer: (tournamentId, playerId, bracketId) =>
       unregisterPlayer({ unitOfWork }, tournamentId, playerId, bracketId),
-    importPlayers: (tournamentId, csv, shouldForcePolicyConflicts) =>
-      importPlayers(playerDependencies, tournamentId, csv, shouldForcePolicyConflicts),
+    importPlayers: (tournamentId, rows, shouldForcePolicyConflicts) =>
+      importPlayers(playerDependencies, tournamentId, rows, shouldForcePolicyConflicts),
   };
 }
 

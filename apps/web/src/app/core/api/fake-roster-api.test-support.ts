@@ -75,7 +75,6 @@ const POOLS_MINIMUM = 3;
 const INVALID_DISTRIBUTION_PLAYER_COUNT = 5;
 const MINIMUM_POOL_PLAYERS_AFTER_MOVE = 2;
 const FIRST_LETTER_CODE = 65;
-const MAXIMUM_IMPORT_LINE_COLUMNS = 4;
 
 export function createFakeRosterState(overrides: Partial<FakeRosterState> = {}): FakeRosterState {
   return {
@@ -334,24 +333,57 @@ function rejectImport(
   };
 }
 
-function createImportedPlayers(state: FakeRosterState, dataLines: string[]): FakeRosterResponse {
+interface FakeImportRow {
+  lineNumber: number;
+  lastName: string;
+  firstName: string;
+  rating: number;
+  bracketNames: string[];
+}
+
+interface FakeImportLineError {
+  lineNumber: number;
+  code: string;
+  detail: string | null;
+}
+
+function createImportedPlayers(
+  state: FakeRosterState,
+  rows: readonly FakeImportRow[],
+): FakeRosterResponse {
   let registrationCount = 0;
-  for (const line of dataLines) {
-    const [lastName = '', firstName = '', rating = '0', bracketNames = ''] = line.split(';');
-    const bracketIds = bracketNames
-      .split(',')
-      .map((name) => state.brackets.find((bracket) => bracket.name === name.trim())?.id)
-      .filter((bracketId): bracketId is string => bracketId !== undefined);
-    addFakePlayer(state, { firstName, lastName, rating: Number(rating) || 0, bracketIds });
+  for (const row of rows) {
+    const bracketIds = row.bracketNames.map((name) => findBracketByName(state, name)?.id ?? '');
+    addFakePlayer(state, {
+      firstName: row.firstName,
+      lastName: row.lastName,
+      rating: row.rating,
+      bracketIds,
+    });
     bracketIds.forEach((bracketId) => discardPools(state, bracketId));
     registrationCount += bracketIds.length;
   }
-  return { status: 200, body: { createdPlayerCount: dataLines.length, registrationCount } };
+  return { status: 200, body: { createdPlayerCount: rows.length, registrationCount } };
+}
+
+function findBracketByName(state: FakeRosterState, name: string): FakeBracket | undefined {
+  return state.brackets.find((bracket) => bracket.name === name);
+}
+
+function findUnknownBracketErrors(
+  state: FakeRosterState,
+  rows: readonly FakeImportRow[],
+): FakeImportLineError[] {
+  return rows.flatMap((row) =>
+    row.bracketNames
+      .filter((name) => findBracketByName(state, name) === undefined)
+      .map((name) => ({ lineNumber: row.lineNumber, code: 'UNKNOWN_BRACKET', detail: name })),
+  );
 }
 
 function handleImport(state: FakeRosterState, body: unknown): FakeRosterResponse {
-  const { csv, shouldForcePolicyConflicts } = body as {
-    csv: string;
+  const { rows, shouldForcePolicyConflicts } = body as {
+    rows: FakeImportRow[];
     shouldForcePolicyConflicts?: boolean;
   };
   if (state.importPolicyConflictLineNumber !== null && shouldForcePolicyConflicts !== true) {
@@ -362,36 +394,10 @@ function handleImport(state: FakeRosterState, body: unknown): FakeRosterResponse
     };
     return rejectImport([conflict], true);
   }
-  const lines = csv.split(/\r?\n/).filter((line) => line.trim() !== '');
-  const dataLines = lines[0]?.toLowerCase().startsWith('nom') ? lines.slice(1) : lines;
-  const lineErrors = dataLines.flatMap((line, index) =>
-    line.split(';').length > MAXIMUM_IMPORT_LINE_COLUMNS
-      ? [{ lineNumber: index + 1, code: 'COLUMN_COUNT_INVALID', detail: null }]
-      : findUnknownBracketErrors(state, line, index + 1),
-  );
+  const lineErrors = findUnknownBracketErrors(state, rows);
   return lineErrors.length > 0
     ? rejectImport(lineErrors, false)
-    : createImportedPlayers(state, dataLines);
-}
-
-interface FakeImportLineError {
-  lineNumber: number;
-  code: string;
-  detail: string | null;
-}
-
-function findUnknownBracketErrors(
-  state: FakeRosterState,
-  line: string,
-  lineNumber: number,
-): FakeImportLineError[] {
-  const bracketNames = (line.split(';')[3] ?? '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter((name) => name !== '');
-  return bracketNames
-    .filter((name) => !state.brackets.some((bracket) => bracket.name === name))
-    .map((name) => ({ lineNumber, code: 'UNKNOWN_BRACKET', detail: name }));
+    : createImportedPlayers(state, rows);
 }
 
 function handlePlayers(

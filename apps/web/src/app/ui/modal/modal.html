@@ -1,6 +1,7 @@
 <div class="backdrop" (mousedown)="closeOnBackdrop($event)">
   <div
     class="dialog card"
+    [class.is-wide]="isWide()"
     role="dialog"
     aria-modal="true"
     tabindex="-1"

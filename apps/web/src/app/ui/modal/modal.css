@@ -24,6 +24,10 @@
   box-shadow: var(--shadow-2);
 }
 
+.dialog.is-wide {
+  width: min(960px, 100%);
+}
+
 .header {
   display: flex;
   align-items: flex-start;
